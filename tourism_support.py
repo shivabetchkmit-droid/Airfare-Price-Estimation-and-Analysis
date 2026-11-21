@@ -4,7 +4,15 @@ from route_support import normalize_city, CITY_COORDS, haversine_km
 
 # Keep your own Overpass URL (with your key) in an environment variable,
 # so the key is never saved in the code or pushed to GitHub.
-OVERPASS_URL = os.getenv("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+
+# OVERPASS_URL = os.getenv("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+
+try:
+    from local_settings import OVERPASS_URL      # your private file, not pushed to GitHub
+except ImportError:
+    OVERPASS_URL = os.getenv("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+
+print("Overpass host:", OVERPASS_URL.split("/")[2])
 
 HEADERS = {
     "User-Agent": "AirfareTravelPlanner/1.0",
