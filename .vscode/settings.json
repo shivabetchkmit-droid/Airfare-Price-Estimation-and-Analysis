@@ -1,0 +1,8 @@
+{
+  "liveServer.settings.ignoreFiles": [
+    "**/*.db*",
+    "**/*.sqlite*",
+    "**/parcels.db*",
+    "**/__pycache__/**"
+  ]
+}

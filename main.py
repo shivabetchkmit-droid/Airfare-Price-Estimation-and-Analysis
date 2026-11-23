@@ -1,12 +1,37 @@
 #%%writefile main.py
 
+import os
+import sys
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Services folder ni sys.path loki add chesthunnam so internal modules safely load avuthayi
+SERVICES_DIR = os.path.join(BASE_DIR, "services")
+if SERVICES_DIR not in sys.path:
+    sys.path.insert(0, SERVICES_DIR)
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
 from fastapi import FastAPI, HTTPException
-from route_support import check_route
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 import pandas as pd
 import joblib
+from typing import Optional
+from datetime import date, timedelta
 from fastapi.middleware.cors import CORSMiddleware
+
+# Helper modules from services/
+from route_support import check_route
+from festivals import festival_near, describe, COVERED_UNTIL
 from tourism_support import get_tourism, get_route_sights
+from weather_support import get_destination_weather
+
+# File locator helper: Subfolder lo unna or root lo unna file ni safely load chesthundhi
+def get_path(subfolder_rel, fallback_rel):
+    p = os.path.join(BASE_DIR, subfolder_rel)
+    if os.path.exists(p):
+        return p
+    return os.path.join(BASE_DIR, fallback_rel)
 
 # Create FastAPI application
 app = FastAPI(
@@ -22,42 +47,64 @@ app.add_middleware(                                                         #tou
     allow_headers=["*"],
 )
 
-# Load trained model
+# Load trained models from ml_engine/
+model_path = get_path("ml_engine/model.pkl", "model.pkl")
 try:
-    model = joblib.load("model.pkl")
+    model = joblib.load(model_path)
 except FileNotFoundError:
-    raise RuntimeError("model.pkl not found. Run the notebook to generate it.")
+    raise RuntimeError(f"model.pkl not found at {model_path}. Run the notebook to generate it.")
 
-duration_model=joblib.load("duration.pkl")
+duration_path = get_path("ml_engine/duration.pkl", "duration.pkl")
+duration_model = joblib.load(duration_path)
 
-# Load valid routes from dataset
-# df = pd.read_csv("Dirty_Dataset.csv")
-# valid_routes = set(zip(df["source_city"], df["destination_city"]))
+# Load the dataset once from ml_engine/
+DATA_FILE = get_path("ml_engine/Dirty_Dataset.csv", "Dirty_Dataset.csv")
+flights_df = pd.read_csv(
+    DATA_FILE,
+    usecols=["airline", "flight", "source_city", "destination_city", "class", "days_left", "price"],
+)
+flights_df = flights_df.dropna()                  # remove rows with empty cells
+for col in ["airline", "flight", "source_city", "destination_city", "class"]:
+    flights_df[col] = flights_df[col].astype(str)  # text columns only (price stays a number)
 
+AIRLINES = sorted(flights_df["airline"].unique())
 
+typical_flight = (
+    flights_df.groupby(["source_city", "destination_city", "class", "airline"], sort=False)["flight"]
+    .agg(lambda flights: flights.value_counts().index[0])
+    .to_dict()
+)
 
+# Average price in the data for each route, class, airline and days left (historical trend)
+avg_price = (
+    flights_df.groupby(["source_city", "destination_city", "class", "airline", "days_left"])["price"]
+    .mean()
+    .to_dict()
+)
 
 
 # Input data structure                                                      #user ivalsina details
 class FlightInput(BaseModel):                                               #API ki vachina data tho match avutunnayo check cheyyadaniki Pydantic help chestundi. example, duration number kakunda text ga vaste, input tappu ani chepthundhi.
 
     airline: str                                                        #airline: Literal["SpiceJet", "AirAsia", "Vistara", "GO_FIRST", "Indigo", "Air_India"]
-    flight: str
+    flight: Optional[str] = None                                          # optional: if empty, we use the airline's usual flight on this route
     source_city: str
     departure_time: str
     stops: str
     arrival_time: str
     destination_city: str
     flight_class: str = Field(alias="class")                              #another name (alias)
-    # duration: float = Field(gt=0)                                         # value should greater than zero 
     days_left: int = Field(ge=0)                                          # value should greater than and equal to zero 
 
     model_config = {"populate_by_name": True}
 
 
-# Home route
+# Home route: Serves 3D web app frontend
 @app.get("/")
 def home():
+    html_file = get_path("frontend/index.html", "index (1).html")
+    if os.path.exists(html_file):
+        return FileResponse(html_file)
     return {
         "message": "Welcome to Airfare Price Prediction API"
     }
@@ -79,9 +126,19 @@ def predict_price(flight_data: FlightInput):
     if not route["supported"]:
         raise HTTPException(status_code=400, detail=route["message"])
 
+    # The user does not need to know a flight number: use the airline's most common flight
+    flight = flight_data.flight or typical_flight.get(
+        (route["used_source"], route["used_destination"], flight_data.flight_class, flight_data.airline)
+    )
+    if flight is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"{flight_data.airline} has no {flight_data.flight_class} flights on this route in our data.",
+        )
+
     duration_input = pd.DataFrame([{
     "airline": flight_data.airline,
-    "flight": flight_data.flight,
+    "flight": flight,
     "source_city": route["used_source"],
     "departure_time": flight_data.departure_time,
     "stops": flight_data.stops,
@@ -93,13 +150,9 @@ def predict_price(flight_data: FlightInput):
 
     predicted_duration = duration_model.predict(duration_input)[0]
 
-    # Check if the route exists in the dataset
-    # if (flight_data.source_city, flight_data.destination_city) not in valid_routes:
-    #     raise HTTPException(status_code=400, detail="No data for this route")
-
     input_data = pd.DataFrame([{                                           #user input data ni tabular form ki convert chesthundhi
         "airline": flight_data.airline,
-        "flight": flight_data.flight,
+        "flight": flight,
         "source_city": route["used_source"],
         "departure_time": flight_data.departure_time,
         "stops": flight_data.stops,
@@ -110,29 +163,19 @@ def predict_price(flight_data: FlightInput):
         "days_left": flight_data.days_left
     }])
 
-    # row = flight_data.dict()
-    # row["source_city"] = route["used_source"]
-    # row["destination_city"] = route["used_destination"]
-
-    # df = pd.DataFrame([row])
-    # price = model.predict(df)[0]
-
     prediction = model.predict(input_data)[0]
 
     return {
         "predicted_price": round(float(prediction), 2),
         "confidence": route["confidence"],
         "duration": round(float(predicted_duration), 2),
+        "flight": flight,
         "message": route["message"],
         "distance_km": route["distance_km"],
     }
 
-    # return {
-    #     "predicted_ticket_price": round(float(prediction), 2),
-    #     "currency": "INR"
-    # }
 
-
+# Hotels and tourist places in a city
 @app.get("/tourism")
 def tourism(city: str):
     try:
@@ -143,6 +186,7 @@ def tourism(city: str):
         raise HTTPException(status_code=503, detail=str(e))
 
 
+# Cities and rivers along the flight path
 @app.get("/route-sights")
 def route_sights(source: str, destination: str):
     try:
@@ -151,4 +195,494 @@ def route_sights(source: str, destination: str):
         raise HTTPException(status_code=404, detail=str(e))
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
-    
+
+
+# Flight travel date roju destination city weather report ivvadaniki endpoint
+@app.get("/weather")
+def weather(city: str, travel_date: date):
+    """Destination city lo travel date naati weather report fetch chesthundhi."""
+    report = get_destination_weather(city, travel_date)
+    if report.get("status") == "error":
+        raise HTTPException(status_code=400, detail=report.get("message", "Weather fetch failed"))
+    return report
+
+
+# Input for comparing airlines (no airline or flight number: we try every airline)
+class CompareInput(BaseModel):
+    source_city: str
+    destination_city: str
+    departure_time: str
+    stops: str
+    arrival_time: str
+    flight_class: str = Field(alias="class")
+    days_left: int = Field(ge=0)
+
+    model_config = {"populate_by_name": True}
+
+
+def predict_for(airline, flight, source, destination, dep, stops, arr, travel_class, days_left):
+    """Same steps as /predict: first the duration, then the price."""
+    duration_row = {
+        "airline": airline, "flight": flight, "source_city": source,
+        "departure_time": dep, "stops": stops, "arrival_time": arr,
+        "destination_city": destination, "class": travel_class, "days_left": days_left,
+    }
+    duration = float(duration_model.predict(pd.DataFrame([duration_row]))[0])
+
+    price_row = {
+        "airline": airline, "flight": flight, "source_city": source,
+        "departure_time": dep, "stops": stops, "arrival_time": arr,
+        "destination_city": destination, "class": travel_class,
+        "duration": duration, "days_left": days_left,
+    }
+    price = float(model.predict(pd.DataFrame([price_row]))[0])
+    return price, duration
+
+
+# Cheapest airline finder
+@app.post("/compare-airlines")
+def compare_airlines(compare_data: CompareInput):
+    route = check_route(compare_data.source_city, compare_data.destination_city)
+    if not route["supported"]:
+        raise HTTPException(status_code=400, detail=route["message"])
+
+    results = []
+    for airline in AIRLINES:
+        flight = typical_flight.get(
+            (route["used_source"], route["used_destination"], compare_data.flight_class, airline)
+        )
+        if flight is None:
+            continue    # this airline has no such flights in the data
+
+        price, duration = predict_for(
+            airline, flight, route["used_source"], route["used_destination"],
+            compare_data.departure_time, compare_data.stops, compare_data.arrival_time,
+            compare_data.flight_class, compare_data.days_left,
+        )
+        results.append({
+            "airline": airline,
+            "flight": flight,
+            "price": round(price, 2),
+            "duration": round(duration, 2),
+        })
+
+    if not results:
+        raise HTTPException(status_code=404, detail="No airlines found for this route and class.")
+
+    results.sort(key=lambda r: r["price"])
+    return {
+        "cheapest": results[0]["airline"],
+        "airlines": results,
+        "confidence": route["confidence"],
+        "message": route["message"],
+    }
+
+
+# ---------- Price trend and Buy now or Wait advice ----------
+
+# ---------- Price trend and Buy now or Wait advice ----------
+
+# Input for the trend: same details as /predict, but no flight number.
+# days_left is the day the user chose; the model knows 1 to 49 days.
+class TrendInput(BaseModel):
+    airline: str
+    source_city: str
+    destination_city: str
+    departure_time: str
+    stops: str
+    arrival_time: str
+    flight_class: str = Field(alias="class")
+    days_left: int = Field(ge=1, le=49)
+
+    model_config = {"populate_by_name": True}
+
+
+WAIT_LIMIT = 5      # a later day at least 5% cheaper means: wait
+RISE_LIMIT = 10     # a later day at least 10% dearer counts as a price rise
+URGENT_DAYS = 7     # a rise within 7 days means: book now
+
+
+def predict_trend(airline, flight, source, destination, dep, stops, arr, travel_class):
+    """Predicted price for every day, from 49 days before departure down to 1 day before."""
+    days = list(range(49, 0, -1))
+    rows = pd.DataFrame([{
+        "airline": airline, "flight": flight, "source_city": source,
+        "departure_time": dep, "stops": stops, "arrival_time": arr,
+        "destination_city": destination, "class": travel_class, "days_left": d,
+    } for d in days])
+
+    rows["duration"] = duration_model.predict(rows)          # first the duration, like /predict
+    rows = rows[["airline", "flight", "source_city", "departure_time", "stops",
+                 "arrival_time", "destination_city", "class", "duration", "days_left"]]
+    prices = model.predict(rows)                              # then the price
+
+    return [{"days_left": d, "price": round(float(p), 2)} for d, p in zip(days, prices)]
+
+
+def price_on(trend, days_left):
+    return next(p["price"] for p in trend if p["days_left"] == days_left)
+
+
+def days_text(n):
+    return f"{n} day{'s' if n != 1 else ''}"
+
+
+def find_rise(trend, days_left):
+    """Walk toward departure and find the first day the price is clearly higher than today."""
+    current = price_on(trend, days_left)
+    for d in range(days_left - 1, 0, -1):
+        price = price_on(trend, d)
+        if price >= current * (1 + RISE_LIMIT / 100):
+            return {
+                "days_left": d,
+                "price": price,
+                "in_days": days_left - d,
+                "rise_percent": round((price - current) / current * 100),
+            }
+    return None
+
+
+def model_view(trend, days_left):
+    """What the model says: a drop (wait), a rise (book soon or book by a date), or no change."""
+    current = price_on(trend, days_left)
+    later = [p for p in trend if p["days_left"] < days_left]    # days closer to departure
+
+    drop = None
+    if later:
+        cheapest = min(later, key=lambda p: p["price"])
+        saving = (current - cheapest["price"]) / current * 100
+        if saving >= WAIT_LIMIT:
+            drop = {"days_left": cheapest["days_left"], "price": cheapest["price"],
+                    "saving_percent": round(saving)}
+
+    rise = find_rise(trend, days_left)
+
+    # if the price jumps BEFORE the cheaper day arrives, waiting would not pay off
+    if drop and rise and rise["days_left"] > drop["days_left"]:
+        drop = None
+
+    return {"current_price": current, "drop": drop, "rise": rise}
+
+
+def key_numbers(trend, days_left):
+    """A few numbers the user can read at a glance."""
+    current = price_on(trend, days_left)
+
+    def change(price):
+        return round((price - current) / current * 100)
+
+    facts = [{"label": "Today", "price": current, "change": None}]
+    if days_left > 8:
+        week = price_on(trend, days_left - 7)
+        facts.append({"label": "In 7 days", "price": week, "change": change(week)})
+    if days_left > 1:
+        last = price_on(trend, 1)
+        facts.append({"label": "1 day before departure", "price": last, "change": change(last)})
+    return facts
+
+
+def past_average(source, destination, travel_class, airline, first_day, last_day):
+    """Average price in the data between two days_left values."""
+    values = []
+    for d in range(max(first_day, 1), min(last_day, 49) + 1):
+        key = (source, destination, travel_class, airline, d)
+        if key in avg_price:
+            values.append(avg_price[key])
+    return sum(values) / len(values) if values else None
+
+
+def history_change(source, destination, travel_class, airline, days_left, target_day, is_rise):
+    """Percent change in the real fares between now and the target day (plus = dearer)."""
+    now_avg = past_average(source, destination, travel_class, airline, days_left, days_left + 2)
+    if is_rise:
+        later_avg = past_average(source, destination, travel_class, airline, target_day - 2, target_day)
+    else:
+        later_avg = past_average(source, destination, travel_class, airline, target_day - 1, target_day + 1)
+    if now_avg is None or later_avg is None:
+        return None
+    return (later_avg - now_avg) / now_avg * 100
+
+
+def combine_signals(view, change, festival, travel_date, today, days_left):
+    """Put the three signals together. Returns advice, message, signals, book_by."""
+    drop, rise = view["drop"], view["rise"]
+    urgent = bool(rise) and rise["in_days"] <= URGENT_DAYS
+    confirms_drop = bool(drop) and change is not None and change <= -WAIT_LIMIT
+    confirms_rise = bool(rise) and not drop and change is not None and change >= RISE_LIMIT
+
+    # Signal 1: the model
+    if days_left == 1:
+        ml = {"leans": "buy", "text": "Departure is very close, so there is no later day to compare."}
+    elif drop:
+        ml = {"leans": "wait", "text": f"The model expects a lower price about {days_text(drop['days_left'])} before "
+                                       f"departure, around {drop['saving_percent']}% cheaper than today's estimate."}
+    elif rise and urgent:
+        ml = {"leans": "buy", "text": f"The model expects the price to rise about {rise['rise_percent']}% "
+                                      f"in about {days_text(rise['in_days'])}."}
+    elif rise:
+        ml = {"leans": "wait", "text": f"The model expects the price to stay close to today's for about "
+                                       f"{days_text(rise['in_days'] - 1)}, then rise about {rise['rise_percent']}%."}
+    else:
+        ml = {"leans": "none", "text": "The model expects the price to stay about the same until departure."}
+
+    # Signal 2: real fares in the data
+    if not (drop or rise):
+        hist = {"leans": "none", "text": "Not checked, because the model sees no later change."}
+    elif change is None:
+        hist = {"leans": "none", "text": "Not enough past data for this route to check."}
+    elif drop:
+        if confirms_drop:
+            hist = {"leans": "wait", "text": f"In past data for this route, fares around {drop['days_left']} days before "
+                                             f"departure averaged {round(-change)}% less than around {days_left} days before."}
+        else:
+            hist = {"leans": "buy", "text": f"In past data for this route, fares around {drop['days_left']} days before "
+                                            f"departure were not clearly lower than around {days_left} days before."}
+    elif confirms_rise:
+        hist = {"leans": "buy" if urgent else "wait",
+                "text": f"In past data for this route, fares around {rise['days_left']} days before departure "
+                        f"averaged {round(change)}% more than around {days_left} days before."}
+    else:
+        hist = {"leans": "none", "text": "Past data for this route does not clearly show that rise."}
+
+    # Signal 3: the festival table
+    if festival:
+        fest = {"leans": "buy", "text": describe(festival)}
+    elif travel_date > COVERED_UNTIL:
+        fest = {"leans": "none", "text": "Festival dates are not loaded for this date."}
+    else:
+        fest = {"leans": "none", "text": "No major festival near your travel date."}
+
+    signals = [
+        {"name": "ML prediction", **ml},
+        {"name": "Past fare data", **hist},
+        {"name": "Festival calendar", **fest},
+    ]
+
+    # The final answer
+    if days_left == 1:
+        return "buy_now", "Departure is very close and there is no later day to wait for. Book now.", signals, None
+    if festival:
+        return "buy_now", describe(festival), signals, None
+    if drop:
+        if confirms_drop:
+            return "wait", ml["text"] + " Past data points the same way.", signals, None
+        return "buy_now", "The model sees a possible drop, but past data does not confirm it, so booking now is safer.", signals, None
+    if rise and urgent:
+        return "buy_now", (f"Book soon: the model expects the price to rise about {rise['rise_percent']}% "
+                           f"in about {days_text(rise['in_days'])}."), signals, None
+    if rise:
+        if confirms_rise:
+            book_by = today + timedelta(days=max(rise["in_days"] - 2, 0))
+            when = f"{book_by.day} {book_by.strftime('%b')}"
+            return "book_by", (f"The price should stay close to today's for about {days_text(rise['in_days'] - 1)}, "
+                               f"then rise about {rise['rise_percent']}%. Book by {when} to be safe."), signals, book_by
+        return "buy_now", (f"The model expects a price rise in about {days_text(rise['in_days'])}, but past data does "
+                           "not clearly confirm it, so booking now is the safer choice."), signals, None
+    return "no_rush", "The model expects the price to stay about the same until departure, so there is no pressure to book today.", signals, None
+
+
+@app.post("/trend")
+def price_trend(trend_data: TrendInput):
+    route = check_route(trend_data.source_city, trend_data.destination_city)
+    if not route["supported"]:
+        raise HTTPException(status_code=400, detail=route["message"])
+
+    flight = typical_flight.get(
+        (route["used_source"], route["used_destination"], trend_data.flight_class, trend_data.airline)
+    )
+    if flight is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"{trend_data.airline} has no {trend_data.flight_class} flights on this route in our data.",
+        )
+
+    trend = predict_trend(
+        trend_data.airline, flight, route["used_source"], route["used_destination"],
+        trend_data.departure_time, trend_data.stops, trend_data.arrival_time, trend_data.flight_class,
+    )
+
+    # Signal 1: the model
+    view = model_view(trend, trend_data.days_left)
+    drop, rise = view["drop"], view["rise"]
+
+    # Signal 2: real fares in the data (only needed if the model sees a change)
+    change = None
+    event = drop or rise
+    if event:
+        change = history_change(
+            route["used_source"], route["used_destination"], trend_data.flight_class,
+            trend_data.airline, trend_data.days_left, event["days_left"], is_rise=drop is None,
+        )
+
+    # Signal 3: the festival table (travel date = today + days left)
+    today = date.today()
+    travel_date = today + timedelta(days=trend_data.days_left)
+    festival = festival_near(travel_date)
+
+    advice, message, signals, book_by = combine_signals(
+        view, change, festival, travel_date, today, trend_data.days_left
+    )
+
+    return {
+        "advice": advice,
+        "message": message,
+        "signals": signals,
+        "flight": flight,
+        "travel_date": travel_date.isoformat(),
+        "book_by": book_by.isoformat() if book_by else None,
+        "current_price": view["current_price"],
+        "facts": key_numbers(trend, trend_data.days_left),
+        "trend": trend,
+        # green ring on the chart: only when the advice is "wait"
+        "best_days_left": drop["days_left"] if (advice == "wait" and drop) else None,
+        "best_price": drop["price"] if (advice == "wait" and drop) else None,
+        # amber ring on the chart: where the price is expected to jump
+        "rise_days_left": rise["days_left"] if rise else None,
+        "rise_price": rise["price"] if rise else None,
+        "rise_percent": rise["rise_percent"] if rise else None,
+        "rise_in_days": rise["in_days"] if rise else None,
+    }
+
+
+# Shows a festival note as soon as the user picks a travel date
+@app.get("/festival-check")
+def festival_check(travel_date: date):
+    festival = festival_near(travel_date)
+    if festival:
+        return {"festival": festival, "message": describe(festival)}
+    return {"festival": None, "message": "No major festival near this date."}
+
+
+# ============================================================================
+# PEER-TO-PEER AIR COURIER & PARCEL CARRIER SYSTEM (STEP 1 & 2)
+# Ramesh lanti passengers valla luggage space share chesi parcels carry cheyadam,
+# and Somesh lanti senders vallani contact cheyadaniki ee endpoints use avthayi.
+# ============================================================================
+
+import sqlite3
+from datetime import datetime
+
+PARCEL_DB = get_path("database/parcels.db", "parcels.db")
+
+def init_parcel_db():
+    """Carrier details permanently store avvadaniki SQLite table create chesthundhi."""
+    os.makedirs(os.path.dirname(os.path.abspath(PARCEL_DB)), exist_ok=True)
+    with sqlite3.connect(PARCEL_DB) as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS parcel_carriers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                source_city TEXT NOT NULL,
+                destination_city TEXT NOT NULL,
+                travel_date TEXT NOT NULL,
+                airline TEXT,
+                flight TEXT,
+                max_weight TEXT,
+                created_at TEXT
+            )
+        """)
+        conn.commit()
+
+# Server start avvagane database table ready ga untundi
+init_parcel_db()
+
+
+# Ramesh parcel carry cheyadaniki iche details kosam Pydantic model
+class ParcelCarrierInput(BaseModel):
+    name: str                                       # Passenger peru (e.g. Ramesh)
+    phone: str                                      # WhatsApp or Phone number
+    source_city: str                                # Ekkada nundi (e.g. Hyderabad)
+    destination_city: str                           # Ekkadiki (e.g. Delhi)
+    travel_date: str                                # Flight travel date (YYYY-MM-DD)
+    airline: Optional[str] = "N/A"                  # Airline peru (e.g. Vistara)
+    flight: Optional[str] = "N/A"                   # Flight code (e.g. UK-830)
+    max_weight: Optional[str] = "2 kg"              # Luggage lo entha weight carry cheyagalaru
+
+
+# STEP 1 ENDPOINT: Ramesh lanti travelers parcel carrier ga register avvadaniki
+@app.post("/register-carrier")
+def register_carrier(carrier: ParcelCarrierInput):
+    """
+    Ramesh flight lo travel chesthunappudu, chinna parcel carry cheyadaniki
+    willing unte athani details ni database lo store chesthundhi.
+    Store chese mundhu past/completed flight dates ni automatic ga database nundi delete chesthundhi.
+    """
+    today_str = date.today().isoformat()
+    try:
+        with sqlite3.connect(PARCEL_DB) as conn:
+            cursor = conn.cursor()
+            # RULE 1: Flight date complete aypoyina paatha records automatic ga permanent ga delete avuthayi
+            cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < ?", (today_str,))
+
+            cursor.execute("""
+                INSERT INTO parcel_carriers 
+                (name, phone, source_city, destination_city, travel_date, airline, flight, max_weight, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                carrier.name.strip(),
+                carrier.phone.strip(),
+                carrier.source_city.strip(),
+                carrier.destination_city.strip(),
+                carrier.travel_date.strip(),
+                carrier.airline,
+                carrier.flight,
+                carrier.max_weight,
+                datetime.now().isoformat()
+            ))
+            conn.commit()
+        return {
+            "status": "success",
+            "message": f"Awesome! {carrier.name} is now registered as a Parcel Carrier on this route."
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+
+# STEP 2 ENDPOINT: Somesh lanti senders same route & date lo velle travelers kosam search cheyadaniki
+@app.get("/find-carriers")
+def find_carriers(source: str, destination: str, travel_date: Optional[str] = None):
+    """
+    Somesh source, destination mariyu travel_date enter cheyagane, aa specific date lo velle active travelers list isthundhi.
+    1. Past flight travel dates aypoyina entries (< today) automatic ga database nundi permanently delete aypothayi.
+    2. Date select cheyakapothe evari names chupinchadhu (Strict validation).
+    """
+    today_str = date.today().isoformat()
+    try:
+        with sqlite3.connect(PARCEL_DB) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            
+            # RULE 1: Flight date aypoyina records ni automatic ga permanent ga delete chesthunnam
+            cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < ?", (today_str,))
+            conn.commit()
+
+            # RULE 2: Date select cheyakapothe ye names chupinchakudadhu
+            if not travel_date or not travel_date.strip():
+                return {
+                    "status": "success",
+                    "count": 0,
+                    "carriers": []
+                }
+            
+            # Specific date match ayye travelers ni matrame thestham
+            cursor.execute("""
+                SELECT * FROM parcel_carriers 
+                WHERE LOWER(source_city) = LOWER(?) 
+                  AND LOWER(destination_city) = LOWER(?)
+                  AND travel_date = ?
+                  AND travel_date >= ?
+                ORDER BY id DESC
+            """, (source.strip(), destination.strip(), travel_date.strip(), today_str))
+                
+            rows = cursor.fetchall()
+            carriers = [dict(row) for row in rows]
+            return {
+                "status": "success",
+                "count": len(carriers),
+                "carriers": carriers
+            }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
