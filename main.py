@@ -609,6 +609,13 @@ def register_carrier(carrier: ParcelCarrierInput):
     willing unte athani details ni database lo store chesthundhi.
     Store chese mundhu past/completed flight dates ni automatic ga database nundi delete chesthundhi.
     """
+    clean_phone = "".join(filter(str.isdigit, carrier.phone.strip()))
+    if len(clean_phone) != 10:
+        raise HTTPException(
+            status_code=400,
+            detail="Phone number must be exactly 10 digits."
+        )
+
     today_str = date.today().isoformat()
     try:
         with sqlite3.connect(PARCEL_DB) as conn:
@@ -622,7 +629,7 @@ def register_carrier(carrier: ParcelCarrierInput):
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 carrier.name.strip(),
-                carrier.phone.strip(),
+                clean_phone,
                 carrier.source_city.strip(),
                 carrier.destination_city.strip(),
                 carrier.travel_date.strip(),

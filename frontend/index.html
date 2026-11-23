@@ -1167,9 +1167,6 @@
       <button id="tab-parcel" class="tab-btn" type="button">
         <span>⚡</span> SkyRelay Express
       </button>
-      <button id="tab-radar" class="tab-btn" type="button">
-        <span>📊</span> Radar <span class="tab-badge">Soon</span>
-      </button>
     </nav>
 
     <!-- Status & Meta -->
@@ -1593,9 +1590,6 @@
   $("tab-regular").addEventListener("click", launchRegularPortal);
   $("tab-parcel").addEventListener("click", launchParcelPortal);
 
-  // Future feature boxes toast
-  if ($("tab-radar")) $("tab-radar").addEventListener("click", () => showToast("Radar Analytics module coming soon!"));
-
   // Populate Dropdown Options
   function fillSelect(el, values, selected) {
     values.forEach((v) => {
@@ -1934,8 +1928,20 @@
             el("input", { id: "carrier-name", type: "text", placeholder: "e.g. Ramesh", value: "" })
           ]),
           el("div", { class: "field", style: "margin-bottom: 12px;" }, [
-            el("label", { text: "WhatsApp / Phone Number" }),
-            el("input", { id: "carrier-phone", type: "tel", placeholder: "e.g. 9876543210", value: "" })
+            el("label", { text: "WhatsApp / Phone Number (10 digits)" }),
+            (() => {
+              const inp = el("input", {
+                id: "carrier-phone",
+                type: "tel",
+                placeholder: "e.g. 9876543210",
+                maxlength: "10",
+                value: ""
+              });
+              inp.addEventListener("input", () => {
+                inp.value = inp.value.replace(/\D/g, "").slice(0, 10);
+              });
+              return inp;
+            })()
           ])
         ]),
         el("div", { class: "field", style: "margin-bottom: 16px;" }, [
@@ -1963,11 +1969,16 @@
                 e.stopPropagation();
               }
               const name = $("carrier-name").value.trim();
-              const phone = $("carrier-phone").value.trim();
+              const phone = $("carrier-phone").value.trim().replace(/\D/g, "");
               const maxWeight = $("carrier-weight").value;
 
-              if (!name || !phone) {
-                showToast("Please enter your Name and Phone number!");
+              if (!name) {
+                showToast("Please enter your Name!");
+                return;
+              }
+              if (phone.length !== 10) {
+                showToast("⚠️ Phone number must be exactly 10 digits!");
+                $("carrier-phone").focus();
                 return;
               }
 
