@@ -1477,8 +1477,10 @@
 <div id="toast" class="toast"></div>
 
 <script>
-  // Address of your FastAPI server
-  const API = "http://127.0.0.1:8000";
+  // Dynamic API Address: automatically uses current domain (e.g. Render), or localhost if opened locally
+  const API = (window.location.protocol === "file:" || !window.location.origin || window.location.origin === "null")
+    ? "http://127.0.0.1:8000"
+    : window.location.origin;
 
   const CITIES = ["Delhi","Mumbai","Bangalore","Kolkata","Hyderabad","Chennai","Jaipur","Ahmedabad",
     "Pune","Lucknow","Visakhapatnam","Kochi","Goa","Chandigarh","Bhubaneswar","Patna","Nagpur",
