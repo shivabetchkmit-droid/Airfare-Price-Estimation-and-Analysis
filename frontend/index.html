@@ -768,29 +768,59 @@
     font-size: 0.8rem;
     text-transform: uppercase;
   }
+  /* Idea 1: Dynamic Route Trajectory Flight Animation */
   .flight-path {
     flex: 1;
-    border-top: 2px dashed rgba(56, 189, 248, 0.4);
+    border-top: 2px dashed rgba(56, 189, 248, 0.45);
     position: relative;
-    min-width: 50px;
-    margin: 0 10px;
+    min-width: 60px;
+    margin: 0 14px;
+    align-self: center;
+  }
+  .flight-path::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.8), transparent);
+    animation: radarWave 3s infinite linear;
+    border-radius: 999px;
   }
   .flight-path::after {
     content: "✈";
     position: absolute;
-    left: 50%;
     top: -14px;
-    transform: translateX(-50%);
-    background: #0f203a;
-    padding: 0 8px;
     color: var(--cyan);
-    font-size: 1.2rem;
-    filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.6));
-    animation: pulsePlane 2.5s ease-in-out infinite;
+    font-size: 1.25rem;
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.9));
+    animation: flightCruise 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
-  @keyframes pulsePlane {
-    0%, 100% { transform: translateX(-50%) scale(1); }
-    50% { transform: translateX(-50%) scale(1.2) translateY(-2px); }
+  @keyframes flightCruise {
+    0% {
+      left: 0%;
+      opacity: 0;
+      transform: translateX(-50%) rotate(0deg) scale(0.85);
+    }
+    10% {
+      opacity: 1;
+      transform: translateX(-50%) rotate(0deg) scale(1.05);
+    }
+    85% {
+      opacity: 1;
+      transform: translateX(-50%) rotate(0deg) scale(1.05);
+    }
+    100% {
+      left: 100%;
+      opacity: 0;
+      transform: translateX(-50%) rotate(0deg) scale(0.85);
+    }
+  }
+  @keyframes radarWave {
+    0% { transform: scaleX(0.2) translateX(-100%); opacity: 0; }
+    50% { opacity: 0.8; }
+    100% { transform: scaleX(1) translateX(100%); opacity: 0; }
   }
 
   .ticket-meta-pills {
@@ -1140,9 +1170,114 @@
     animation: fadeIn 0.3s ease;
   }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ========================================================= */
+  /* === ✈️ AERODYNAMIC AIRPLANE ANIMATIONS (IDEAS 2, 3, 4) === */
+  /* ========================================================= */
+
+  /* Idea 2: Interactive "Take-Off" Jet Loading Animation */
+  .jet-takeoff-icon {
+    display: inline-block;
+    color: #38bdf8;
+    font-size: 1.15rem;
+    margin-right: 8px;
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.9));
+    animation: jetTakeoffAscent 1.1s infinite ease-in-out;
+  }
+  @keyframes jetTakeoffAscent {
+    0% { transform: translate(0, 0) rotate(-15deg); }
+    50% { transform: translate(8px, -5px) rotate(-28deg) scale(1.15); filter: drop-shadow(0 0 14px #38bdf8); }
+    100% { transform: translate(0, 0) rotate(-15deg); }
+  }
+
+  /* Idea 3: Ambient High-Altitude Jet Background Tracker */
+  .ambient-sky-tracker {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .high-altitude-jet {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    opacity: 0;
+    animation: highAltitudeCruise 30s infinite cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  .high-altitude-jet::before {
+    content: "✈";
+    position: absolute;
+    font-size: 13px;
+    color: rgba(56, 189, 248, 0.7);
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.8));
+    transform: rotate(45deg);
+  }
+  .high-altitude-jet::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 14px;
+    width: 80px;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.25), rgba(255, 255, 255, 0.6));
+    border-radius: 999px;
+    filter: blur(0.8px);
+    transform: rotate(45deg);
+    transform-origin: right center;
+  }
+  @keyframes highAltitudeCruise {
+    0% {
+      top: 88%;
+      left: -6%;
+      opacity: 0;
+    }
+    4% {
+      opacity: 0.65;
+    }
+    92% {
+      opacity: 0.65;
+    }
+    100% {
+      top: 6%;
+      left: 106%;
+      opacity: 0;
+    }
+  }
+
+  /* Idea 4: SkyRelay P2P Cargo Courier Jet Badge Animation */
+  .skyrelay-air-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+    padding: 3px 10px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .air-courier-mini-jet {
+    display: inline-block;
+    animation: carrierJetPulse 2s infinite ease-in-out;
+  }
+  @keyframes carrierJetPulse {
+    0% { transform: translateX(0); }
+    50% { transform: translateX(4px) scale(1.15); color: #fde68a; }
+    100% { transform: translateX(0); }
+  }
 </style>
 </head>
 <body>
+
+<!-- Ambient Background High-Altitude Jet Tracker (Idea 3) -->
+<div class="ambient-sky-tracker" aria-hidden="true">
+  <div class="high-altitude-jet"></div>
+</div>
 
 <!-- Top 3D Glass Header -->
 <header>
@@ -1631,7 +1766,7 @@
 
     resultsContainer.innerHTML = `
       <div style="text-align: center; padding: 30px; color: var(--text-muted); background: rgba(14, 25, 44, 0.6); border-radius: 16px; border: 1px solid rgba(245, 158, 11, 0.2);">
-        <p style="font-size: 1.15rem; color: #fbbf24; font-weight: 600; margin-bottom: 6px;">⏳ Finding available flight travelers...</p>
+        <p style="font-size: 1.15rem; color: #fbbf24; font-weight: 600; margin-bottom: 6px;"><span class="air-courier-mini-jet">✈</span> Finding available flight travelers...</p>
         <small style="color: var(--text-muted);">Route: <b>${src}</b> ➔ <b>${dst}</b> | Date: <b>${dateVal}</b></small>
       </div>
     `;
@@ -1670,7 +1805,7 @@
 
         card.innerHTML = `
           <div class="carrier-info">
-            <h3><span>👤</span> ${c.name} <span style="font-size: 0.75rem; background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.5); color: #34d399; padding: 3px 8px; border-radius: 6px; font-weight: normal;">● Verified Flight Traveler</span></h3>
+            <h3><span>👤</span> ${c.name} <span style="font-size: 0.75rem; background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.5); color: #34d399; padding: 3px 8px; border-radius: 6px; font-weight: normal;">● Verified Flight Traveler</span> <span class="skyrelay-air-tag"><span class="air-courier-mini-jet">✈</span> In-Flight Courier</span></h3>
             <div class="carrier-meta">
               <span>✈️ <b>${c.airline || 'Airline'}</b> (${c.flight || 'Flight'})</span>
               <span>📅 Travel Date: <b>${c.travel_date}</b></span>
@@ -1745,7 +1880,7 @@
   async function estimate() {
     const btn = $("go");
     btn.disabled = true;
-    btn.innerHTML = '<span>⏳</span> Estimating Fare & Intel...';
+    btn.innerHTML = '<span class="jet-takeoff-icon">✈</span> Estimating Fare & Flight Intel...';
     $("stay").hidden = true; $("compare").hidden = true; $("trend").hidden = true; $("weather").hidden = true;
     $("commuter-hub").hidden = true;
 
