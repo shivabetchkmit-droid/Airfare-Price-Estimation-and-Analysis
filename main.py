@@ -559,31 +559,57 @@ def festival_check(travel_date: date):
 # and Somesh lanti senders vallani contact cheyadaniki ee endpoints use avthayi.
 # ============================================================================
 
-import sqlite3
+import mysql.connector
 from datetime import datetime
 
-PARCEL_DB = get_path("database/parcels.db", "parcels.db")
+def _load_env_file(env_path):
+    """Load key=value pairs from .env into environment variables if present."""
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            os.environ.setdefault(key, value)
+
+_load_env_file(os.path.join(BASE_DIR, ".env"))
+
+def get_db_connection():
+    return mysql.connector.connect(
+        host=os.getenv("MYSQL_HOST", "localhost"),
+        port=int(os.getenv("MYSQL_PORT", "3306")),
+        user=os.getenv("MYSQL_USER", "root"),
+        password=os.getenv("MYSQL_PASSWORD", ""),
+        database=os.getenv("MYSQL_DATABASE", "parcel_db"),
+    )
 
 def init_parcel_db():
-    """Carrier details permanently store avvadaniki SQLite table create chesthundhi."""
-    os.makedirs(os.path.dirname(os.path.abspath(PARCEL_DB)), exist_ok=True)
-    with sqlite3.connect(PARCEL_DB) as conn:
-        cursor = conn.cursor()
+    """Carrier details permanently store avvadaniki MySQL table create chesthundhi."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS parcel_carriers (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                source_city TEXT NOT NULL,
-                destination_city TEXT NOT NULL,
-                travel_date TEXT NOT NULL,
-                airline TEXT,
-                flight TEXT,
-                max_weight TEXT,
-                created_at TEXT
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                phone VARCHAR(15) NOT NULL,
+                source_city VARCHAR(100) NOT NULL,
+                destination_city VARCHAR(100) NOT NULL,
+                travel_date VARCHAR(20) NOT NULL,
+                airline VARCHAR(100),
+                flight VARCHAR(50),
+                max_weight VARCHAR(50),
+                created_at VARCHAR(50)
             )
         """)
         conn.commit()
+    finally:
+        cursor.close()
+        conn.close()
 
 # Server start avvagane database table ready ga untundi
 init_parcel_db()
@@ -617,34 +643,41 @@ def register_carrier(carrier: ParcelCarrierInput):
         )
 
     today_str = date.today().isoformat()
+    conn = None
+    cursor = None
     try:
-        with sqlite3.connect(PARCEL_DB) as conn:
-            cursor = conn.cursor()
-            # RULE 1: Flight date complete aypoyina paatha records automatic ga permanent ga delete avuthayi
-            cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < ?", (today_str,))
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        # RULE 1: Flight date complete aypoyina paatha records automatic ga permanent ga delete avuthayi
+        cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < %s", (today_str,))
 
-            cursor.execute("""
-                INSERT INTO parcel_carriers 
-                (name, phone, source_city, destination_city, travel_date, airline, flight, max_weight, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
-                carrier.name.strip(),
-                clean_phone,
-                carrier.source_city.strip(),
-                carrier.destination_city.strip(),
-                carrier.travel_date.strip(),
-                carrier.airline,
-                carrier.flight,
-                carrier.max_weight,
-                datetime.now().isoformat()
-            ))
-            conn.commit()
+        cursor.execute("""
+            INSERT INTO parcel_carriers 
+            (name, phone, source_city, destination_city, travel_date, airline, flight, max_weight, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (
+            carrier.name.strip(),
+            clean_phone,
+            carrier.source_city.strip(),
+            carrier.destination_city.strip(),
+            carrier.travel_date.strip(),
+            carrier.airline,
+            carrier.flight,
+            carrier.max_weight,
+            datetime.now().isoformat()
+        ))
+        conn.commit()
         return {
             "status": "success",
             "message": f"Awesome! {carrier.name} is now registered as a Parcel Carrier on this route."
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
 
 
 # STEP 2 ENDPOINT: Somesh lanti senders same route & date lo velle travelers kosam search cheyadaniki
@@ -656,40 +689,46 @@ def find_carriers(source: str, destination: str, travel_date: Optional[str] = No
     2. Date select cheyakapothe evari names chupinchadhu (Strict validation).
     """
     today_str = date.today().isoformat()
+    conn = None
+    cursor = None
     try:
-        with sqlite3.connect(PARCEL_DB) as conn:
-            conn.row_factory = sqlite3.Row
-            cursor = conn.cursor()
-            
-            # RULE 1: Flight date aypoyina records ni automatic ga permanent ga delete chesthunnam
-            cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < ?", (today_str,))
-            conn.commit()
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
 
-            # RULE 2: Date select cheyakapothe ye names chupinchakudadhu
-            if not travel_date or not travel_date.strip():
-                return {
-                    "status": "success",
-                    "count": 0,
-                    "carriers": []
-                }
-            
-            # Specific date match ayye travelers ni matrame thestham
-            cursor.execute("""
-                SELECT * FROM parcel_carriers 
-                WHERE LOWER(source_city) = LOWER(?) 
-                  AND LOWER(destination_city) = LOWER(?)
-                  AND travel_date = ?
-                  AND travel_date >= ?
-                ORDER BY id DESC
-            """, (source.strip(), destination.strip(), travel_date.strip(), today_str))
-                
-            rows = cursor.fetchall()
-            carriers = [dict(row) for row in rows]
+        # RULE 1: Flight date aypoyina records ni automatic ga permanent ga delete chesthunnam
+        cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < %s", (today_str,))
+        conn.commit()
+
+        # RULE 2: Date select cheyakapothe ye names chupinchakudadhu
+        if not travel_date or not travel_date.strip():
             return {
                 "status": "success",
-                "count": len(carriers),
-                "carriers": carriers
+                "count": 0,
+                "carriers": []
             }
+
+        # Specific date match ayye travelers ni matrame thestham
+        cursor.execute("""
+            SELECT * FROM parcel_carriers 
+            WHERE LOWER(source_city) = LOWER(%s) 
+              AND LOWER(destination_city) = LOWER(%s)
+              AND travel_date = %s
+              AND travel_date >= %s
+            ORDER BY id DESC
+        """, (source.strip(), destination.strip(), travel_date.strip(), today_str))
+
+        rows = cursor.fetchall()
+        carriers = [dict(row) for row in rows]
+        return {
+            "status": "success",
+            "count": len(carriers),
+            "carriers": carriers
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
 
