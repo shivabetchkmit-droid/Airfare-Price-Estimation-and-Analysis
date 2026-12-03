@@ -1,0 +1,299 @@
+"""
+Automated API, ML Pipeline, Input Validation, Error Handling, and MySQL CRUD Tests.
+Run with: python -m pytest -v
+"""
+
+from datetime import date, timedelta
+from fastapi.testclient import TestClient
+
+import main
+
+client = TestClient(main.app)
+
+
+def test_home_and_health():
+    home_res = client.get("/")
+    assert home_res.status_code == 200
+    assert 'id="main-content"' in home_res.text
+
+    health_res = client.get("/health")
+    assert health_res.status_code == 200
+    assert health_res.json()["status"] == "API is running successfully"
+
+
+def test_predict_valid_and_geospatial_fallback():
+    # Known route (High confidence)
+    res_known = client.post(
+        "/predict",
+        json={
+            "airline": "Indigo",
+            "source_city": "Delhi",
+            "destination_city": "Mumbai",
+            "departure_time": "Morning",
+            "stops": "zero",
+            "arrival_time": "Afternoon",
+            "class": "Economy",
+            "days_left": 10,
+        },
+    )
+    assert res_known.status_code == 200
+    body = res_known.json()
+    assert body["predicted_price"] > 0
+    assert body["duration"] > 0
+    assert body["confidence"] == "High"
+
+    # Extra city fallback (Medium/Low confidence)
+    res_fallback = client.post(
+        "/predict",
+        json={
+            "airline": "Indigo",
+            "source_city": "Jaipur",
+            "destination_city": "Mumbai",
+            "departure_time": "Morning",
+            "stops": "zero",
+            "arrival_time": "Afternoon",
+            "class": "Economy",
+            "days_left": 10,
+        },
+    )
+    assert res_fallback.status_code == 200
+    assert res_fallback.json()["confidence"] in ("Medium", "Low")
+
+
+def test_predict_validation_and_errors():
+    # Same city -> 400
+    same_city = client.post(
+        "/predict",
+        json={
+            "airline": "Indigo",
+            "source_city": "Delhi",
+            "destination_city": "Delhi",
+            "departure_time": "Morning",
+            "stops": "zero",
+            "arrival_time": "Afternoon",
+            "class": "Economy",
+            "days_left": 10,
+        },
+    )
+    assert same_city.status_code == 400
+
+    # Unsupported city -> 400
+    bad_city = client.post(
+        "/predict",
+        json={
+            "airline": "Indigo",
+            "source_city": "Atlantis",
+            "destination_city": "Mumbai",
+            "departure_time": "Morning",
+            "stops": "zero",
+            "arrival_time": "Afternoon",
+            "class": "Economy",
+            "days_left": 10,
+        },
+    )
+    assert bad_city.status_code == 400
+
+    # Invalid categorical field / negative days_left -> 422
+    bad_category = client.post(
+        "/predict",
+        json={
+            "airline": "Indigo",
+            "source_city": "Delhi",
+            "destination_city": "Mumbai",
+            "departure_time": "InvalidSlot",
+            "stops": "zero",
+            "arrival_time": "Afternoon",
+            "class": "Economy",
+            "days_left": -1,
+        },
+    )
+    assert bad_category.status_code == 422
+
+
+def test_compare_airlines_and_trend():
+    cmp_res = client.post(
+        "/compare-airlines",
+        json={
+            "source_city": "Hyderabad",
+            "destination_city": "Delhi",
+            "departure_time": "Morning",
+            "stops": "zero",
+            "arrival_time": "Afternoon",
+            "class": "Economy",
+            "days_left": 10,
+        },
+    )
+    assert cmp_res.status_code == 200
+    cmp_data = cmp_res.json()
+    assert len(cmp_data["airlines"]) >= 1
+    prices = [a["price"] for a in cmp_data["airlines"]]
+    assert prices == sorted(prices)
+
+    trend_res = client.post(
+        "/trend",
+        json={
+            "airline": "Vistara",
+            "source_city": "Hyderabad",
+            "destination_city": "Delhi",
+            "departure_time": "Morning",
+            "stops": "zero",
+            "arrival_time": "Afternoon",
+            "class": "Economy",
+            "days_left": 15,
+        },
+    )
+    assert trend_res.status_code == 200
+    trend_data = trend_res.json()
+    assert trend_data["advice"] in ("buy_now", "wait", "book_by", "no_rush")
+    assert len(trend_data["trend"]) == 49
+
+    # Out-of-bounds days_left (>49) -> 422
+    bad_trend = client.post(
+        "/trend",
+        json={
+            "airline": "Vistara",
+            "source_city": "Hyderabad",
+            "destination_city": "Delhi",
+            "departure_time": "Morning",
+            "stops": "zero",
+            "arrival_time": "Afternoon",
+            "class": "Economy",
+            "days_left": 60,
+        },
+    )
+    assert bad_trend.status_code == 422
+
+
+def test_festival_weather_and_tourism_error_handling():
+    fest = client.get("/festival-check?travel_date=2026-12-25")
+    assert fest.status_code == 200
+    assert fest.json()["festival"]["name"] == "Christmas"
+
+    bad_weather = client.get(f"/weather?city=Atlantis&travel_date={date.today().isoformat()}")
+    assert bad_weather.status_code == 400
+
+    bad_tourism = client.get("/tourism?city=Atlantis")
+    assert bad_tourism.status_code == 404
+
+    bad_sights = client.get("/route-sights?source=Atlantis&destination=Delhi")
+    assert bad_sights.status_code == 404
+
+
+def test_skyrelay_crud_and_integrity_lifecycle():
+    test_phone = "9000011111"
+    other_phone = "9000022222"
+    future_date = (date.today() + timedelta(days=7)).isoformat()
+    past_date = (date.today() - timedelta(days=2)).isoformat()
+
+    try:
+        # Integrity validations
+        assert client.post(
+            "/register-carrier",
+            json={
+                "name": "PyTest Carrier",
+                "phone": "12345",
+                "source_city": "Hyderabad",
+                "destination_city": "Delhi",
+                "travel_date": future_date,
+            },
+        ).status_code == 400
+
+        assert client.post(
+            "/register-carrier",
+            json={
+                "name": "PyTest Carrier",
+                "phone": test_phone,
+                "source_city": "Delhi",
+                "destination_city": "Delhi",
+                "travel_date": future_date,
+            },
+        ).status_code == 400
+
+        assert client.post(
+            "/register-carrier",
+            json={
+                "name": "PyTest Carrier",
+                "phone": test_phone,
+                "source_city": "Hyderabad",
+                "destination_city": "Delhi",
+                "travel_date": past_date,
+            },
+        ).status_code == 400
+
+        # Create
+        create_res = client.post(
+            "/register-carrier",
+            json={
+                "name": "PyTest Carrier",
+                "phone": test_phone,
+                "source_city": "Hyderabad",
+                "destination_city": "Bangalore",
+                "travel_date": future_date,
+                "airline": "Indigo",
+                "flight": "6E-TEST1",
+                "max_weight": "2 kg",
+            },
+        )
+        assert create_res.status_code == 200
+        listing_id = create_res.json()["listing_id"]
+
+        # Duplicate listing conflict -> 409
+        dup_res = client.post(
+            "/register-carrier",
+            json={
+                "name": "PyTest Carrier",
+                "phone": test_phone,
+                "source_city": "Hyderabad",
+                "destination_city": "Bangalore",
+                "travel_date": future_date,
+                "airline": "Indigo",
+                "flight": "6E-TEST1",
+                "max_weight": "2 kg",
+            },
+        )
+        assert dup_res.status_code == 409
+
+        # Read: sender search + carrier my-listings
+        find_res = client.get(
+            f"/find-carriers?source=Hyderabad&destination=Bangalore&travel_date={future_date}"
+        )
+        assert find_res.status_code == 200
+        assert any(c["id"] == listing_id for c in find_res.json()["carriers"])
+
+        mine_res = client.get(f"/my-listings?phone={test_phone}")
+        assert mine_res.status_code == 200
+        assert any(c["id"] == listing_id for c in mine_res.json()["carriers"])
+
+        # Unauthorized update -> 403
+        unauth_upd = client.put(
+            f"/update-carrier/{listing_id}?owner_phone={other_phone}",
+            json={"max_weight": "5 kg"},
+        )
+        assert unauth_upd.status_code == 403
+
+        # Authorized update -> 200
+        upd_res = client.put(
+            f"/update-carrier/{listing_id}?owner_phone={test_phone}",
+            json={"destination_city": "Chennai", "max_weight": "5 kg"},
+        )
+        assert upd_res.status_code == 200
+        assert upd_res.json()["carrier"]["destination_city"] == "Chennai"
+        assert upd_res.json()["carrier"]["max_weight"] == "5 kg"
+
+        # Unauthorized delete -> 403
+        assert (
+            client.delete(f"/delete-carrier/{listing_id}?owner_phone={other_phone}").status_code
+            == 403
+        )
+
+        # Authorized delete -> 200
+        del_res = client.delete(f"/delete-carrier/{listing_id}?owner_phone={test_phone}")
+        assert del_res.status_code == 200
+    finally:
+        # Clean up test carrier row from MySQL
+        conn = main.get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM carriers WHERE phone = %s", (test_phone,))
+        conn.commit()
+        cur.close()
+        conn.close()

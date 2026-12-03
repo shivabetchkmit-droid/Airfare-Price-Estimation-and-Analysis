@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 import pandas as pd
 import joblib
-from typing import Optional
+from typing import Literal, Optional
 from datetime import date, timedelta
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -83,17 +83,22 @@ avg_price = (
 )
 
 
+TimeSlot = Literal["Early_Morning", "Morning", "Afternoon", "Evening", "Night", "Late_Night"]
+StopsType = Literal["zero", "one", "two_or_more"]
+ClassType = Literal["Economy", "Business"]
+
+
 # Input data structure                                                      #user ivalsina details
 class FlightInput(BaseModel):                                               #API ki vachina data tho match avutunnayo check cheyyadaniki Pydantic help chestundi. example, duration number kakunda text ga vaste, input tappu ani chepthundhi.
 
     airline: str                                                        #airline: Literal["SpiceJet", "AirAsia", "Vistara", "GO_FIRST", "Indigo", "Air_India"]
     flight: Optional[str] = None                                          # optional: if empty, we use the airline's usual flight on this route
     source_city: str
-    departure_time: str
-    stops: str
-    arrival_time: str
+    departure_time: TimeSlot
+    stops: StopsType
+    arrival_time: TimeSlot
     destination_city: str
-    flight_class: str = Field(alias="class")                              #another name (alias)
+    flight_class: ClassType = Field(alias="class")                        #another name (alias)
     days_left: int = Field(ge=0)                                          # value should greater than and equal to zero 
 
     model_config = {"populate_by_name": True}
@@ -211,10 +216,10 @@ def weather(city: str, travel_date: date):
 class CompareInput(BaseModel):
     source_city: str
     destination_city: str
-    departure_time: str
-    stops: str
-    arrival_time: str
-    flight_class: str = Field(alias="class")
+    departure_time: TimeSlot
+    stops: StopsType
+    arrival_time: TimeSlot
+    flight_class: ClassType = Field(alias="class")
     days_left: int = Field(ge=0)
 
     model_config = {"populate_by_name": True}
@@ -288,10 +293,10 @@ class TrendInput(BaseModel):
     airline: str
     source_city: str
     destination_city: str
-    departure_time: str
-    stops: str
-    arrival_time: str
-    flight_class: str = Field(alias="class")
+    departure_time: TimeSlot
+    stops: StopsType
+    arrival_time: TimeSlot
+    flight_class: ClassType = Field(alias="class")
     days_left: int = Field(ge=1, le=49)
 
     model_config = {"populate_by_name": True}

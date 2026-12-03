@@ -139,6 +139,41 @@ Interactive Swagger API docs available at:
 
 ---
 
+## 👥 Stakeholders & Practical Workflows
+
+| Stakeholder / Role | Portal / Entry Point | Workflow & Capabilities |
+|---|---|---|
+| **Tourist** | Tourist Portal | Selects route & travel date ➔ gets ML fare + duration prediction, 49-day buy/wait advice, live destination weather, nearby hotels/landmarks (`/tourism`), and flight air-corridor sights (`/route-sights`). |
+| **Common Passenger / Commuter** | Common Passenger Portal | Streamlined fare prediction, cheapest airline comparison (`/compare-airlines`), weather alerts, and Smart Commuter & Pocket-Saver Hub (airport rail, off-peak fare tips, baggage rules). |
+| **Parcel Carrier (Flyer)** | Flight Result Opt-In / **Manage My Listings** | Registers spare baggage space (`1–5 kg`) via `POST /register-carrier`; manages or cancels active listings securely using 10-digit owner-phone verification (`GET /my-listings`, `PUT /update-carrier/{id}`, `DELETE /delete-carrier/{id}`). |
+| **Parcel Sender** | **SkyRelay Express** | Searches verified active carriers matching source, destination, and exact travel date (`GET /find-carriers` read-only view), reviews DGCA safety guidelines, and connects via WhatsApp or phone call. |
+
+---
+
+## 💡 Innovation & Problem-Solving Highlights
+
+- **Dual-Purpose Aviation + P2P Logistics Platform:** Unifies machine learning fare estimation with **SkyRelay Express**, enabling flyers to share unused baggage allowance for same-day urgent document/parcel delivery.
+- **Dual-Stage ML + Geospatial Hub Fallback:** Predicts flight duration (`duration.pkl`) before estimating airfare (`model.pkl`), and uses Haversine nearest-known-city substitution (`services/route_support.py`) so 22 Indian cities work seamlessly with confidence ratings (`High`, `Medium`, `Low`).
+- **3-Signal "Buy Now vs Wait" Decision Engine (`/trend`):** Combines 49-day ML fare forecasts, historical route averages, and the Indian festival calendar (`services/festivals.py`) into actionable `buy_now`, `wait`, and `book_by` recommendations.
+- **Dual-Mode Weather & Air-Corridor Explorer:** Uses live 16-day Open-Meteo forecasts or historical seasonal archives (`services/weather_support.py`), plus OpenStreetMap Overpass queries along a 60 km flight corridor (`services/tourism_support.py`).
+- **Data Integrity & Lifecycle Hygiene:** 3NF MySQL schema (`database/schema.sql`) with `FOREIGN KEY`, `CHECK`, and `UNIQUE` constraints, combined with automatic purging of expired travel dates.
+
+---
+
+## 🚀 Future Enhancements & Scalability
+
+### Future Enhancements
+- **OTP & PNR / KYC Verification:** Verify carrier flight PNR tickets and identity via OTP/DigiLocker for higher trust and safety.
+- **Live Airline API Integration:** Connect real-time GDS/airline feeds (e.g., Amadeus/Skyscanner) alongside historical ML models for live seat availability and dynamic pricing.
+- **In-App Parcel Request Tracking & Escrow Payments:** Add a `parcel_requests` workflow (`Pending → Accepted → Delivered`) with UPI escrow payments released only upon OTP-confirmed delivery.
+- **Automated ML Retraining Pipeline:** Schedule periodic model retraining on updated fare datasets to prevent concept drift.
+
+### Scalability Architecture
+- **Built-in Foundations:** Modular separation across `services/`, `ml_engine/`, and `main.py`; stateless FastAPI endpoints; and a normalized 3NF MySQL schema with composite route-date indexing (`idx_route_date`) for fast lookups as listings grow.
+- **Scale-Up Roadmap:** Introduce MySQL connection pooling (`MySQLConnectionPool`), Redis caching for frequent fare/weather queries and precomputed dataset aggregates, horizontal FastAPI worker scaling behind a load balancer, and managed Cloud MySQL with read replicas.
+
+---
+
 ## 🛡️ License & Contributing
 Distributed under the MIT License. Contributions, issues, and feature requests are welcome!
 
