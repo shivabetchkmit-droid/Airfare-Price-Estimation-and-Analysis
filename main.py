@@ -627,6 +627,22 @@ class ParcelCarrierInput(BaseModel):
     max_weight: Optional[str] = "2 kg"              # Luggage lo entha weight carry cheyagalaru
 
 
+# Helper: Validate 10-digit phone number
+def _validate_phone(phone: str) -> str:
+    clean_phone = "".join(filter(str.isdigit, phone.strip()))
+    if len(clean_phone) != 10:
+        raise HTTPException(
+            status_code=400,
+            detail="Phone number must be exactly 10 digits."
+        )
+    return clean_phone
+
+
+# Helper: Purge expired carrier listings whose travel_date has passed
+def _purge_expired_carriers(cursor, today_str: str) -> None:
+    cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < %s", (today_str,))
+
+
 # STEP 1 ENDPOINT: Ramesh lanti travelers parcel carrier ga register avvadaniki
 @app.post("/register-carrier")
 def register_carrier(carrier: ParcelCarrierInput):
@@ -635,12 +651,7 @@ def register_carrier(carrier: ParcelCarrierInput):
     willing unte athani details ni database lo store chesthundhi.
     Store chese mundhu past/completed flight dates ni automatic ga database nundi delete chesthundhi.
     """
-    clean_phone = "".join(filter(str.isdigit, carrier.phone.strip()))
-    if len(clean_phone) != 10:
-        raise HTTPException(
-            status_code=400,
-            detail="Phone number must be exactly 10 digits."
-        )
+    clean_phone = _validate_phone(carrier.phone)
 
     today_str = date.today().isoformat()
     conn = None
@@ -649,7 +660,7 @@ def register_carrier(carrier: ParcelCarrierInput):
         conn = get_db_connection()
         cursor = conn.cursor()
         # RULE 1: Flight date complete aypoyina paatha records automatic ga permanent ga delete avuthayi
-        cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < %s", (today_str,))
+        _purge_expired_carriers(cursor, today_str)
 
         cursor.execute("""
             INSERT INTO parcel_carriers 
@@ -696,7 +707,7 @@ def find_carriers(source: str, destination: str, travel_date: Optional[str] = No
         cursor = conn.cursor(dictionary=True)
 
         # RULE 1: Flight date aypoyina records ni automatic ga permanent ga delete chesthunnam
-        cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < %s", (today_str,))
+        _purge_expired_carriers(cursor, today_str)
         conn.commit()
 
         # RULE 2: Date select cheyakapothe ye names chupinchakudadhu
@@ -724,6 +735,155 @@ def find_carriers(source: str, destination: str, travel_date: Optional[str] = No
             "count": len(carriers),
             "carriers": carriers
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
+
+
+# ============================================================================
+# CRUD COMPLETION ENDPOINTS (CARRIER SELF-SERVICE: MY LISTINGS, UPDATE, DELETE)
+# ============================================================================
+
+class ParcelCarrierUpdate(BaseModel):
+    name: Optional[str] = None
+    phone: Optional[str] = None
+    source_city: Optional[str] = None
+    destination_city: Optional[str] = None
+    travel_date: Optional[str] = None
+    airline: Optional[str] = None
+    flight: Optional[str] = None
+    max_weight: Optional[str] = None
+
+
+# READ (CARRIER-ONLY): Fetch only the listings registered with this phone number
+@app.get("/my-listings")
+def get_my_listings(phone: str):
+    """Returns active parcel carrier listings belonging to the verified 10-digit phone number."""
+    clean_phone = _validate_phone(phone)
+    today_str = date.today().isoformat()
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        _purge_expired_carriers(cursor, today_str)
+        conn.commit()
+
+        cursor.execute(
+            "SELECT * FROM parcel_carriers WHERE phone = %s AND travel_date >= %s ORDER BY id DESC",
+            (clean_phone, today_str)
+        )
+        rows = cursor.fetchall()
+        carriers = [dict(row) for row in rows]
+        return {
+            "status": "success",
+            "count": len(carriers),
+            "carriers": carriers
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
+
+
+# UPDATE (OWNER-VERIFIED): Edit an existing carrier's details by id + owner_phone
+@app.put("/update-carrier/{carrier_id}")
+def update_carrier(carrier_id: int, updates: ParcelCarrierUpdate, owner_phone: str):
+    """Updates an existing parcel carrier record in MySQL after verifying owner_phone."""
+    clean_owner_phone = _validate_phone(owner_phone)
+    payload = updates.model_dump(exclude_none=True)
+    if not payload:
+        raise HTTPException(status_code=400, detail="No fields provided to update.")
+
+    if "phone" in payload:
+        payload["phone"] = _validate_phone(payload["phone"])
+
+    for text_field in ("name", "source_city", "destination_city", "travel_date", "airline", "flight", "max_weight"):
+        if text_field in payload:
+            payload[text_field] = payload[text_field].strip()
+            if text_field in ("name", "source_city", "destination_city", "travel_date") and not payload[text_field]:
+                raise HTTPException(status_code=400, detail=f"{text_field} cannot be empty.")
+
+    allowed_columns = ("name", "phone", "source_city", "destination_city", "travel_date", "airline", "flight", "max_weight")
+    fields_to_set = [(col, payload[col]) for col in allowed_columns if col in payload]
+    if not fields_to_set:
+        raise HTTPException(status_code=400, detail="No valid fields provided to update.")
+
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute("SELECT id, phone FROM parcel_carriers WHERE id = %s", (carrier_id,))
+        existing = cursor.fetchone()
+        if existing is None:
+            raise HTTPException(status_code=404, detail=f"Carrier #{carrier_id} not found.")
+        if existing["phone"] != clean_owner_phone:
+            raise HTTPException(
+                status_code=403,
+                detail="Unauthorized: Phone number does not match this carrier listing."
+            )
+
+        set_clause = ", ".join(f"{col} = %s" for col, _ in fields_to_set)
+        values = [val for _, val in fields_to_set] + [carrier_id]
+        cursor.execute(f"UPDATE parcel_carriers SET {set_clause} WHERE id = %s", tuple(values))
+        conn.commit()
+
+        cursor.execute("SELECT * FROM parcel_carriers WHERE id = %s", (carrier_id,))
+        updated_carrier = dict(cursor.fetchone())
+        return {
+            "status": "success",
+            "message": f"Carrier #{carrier_id} updated successfully.",
+            "carrier": updated_carrier
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
+
+
+# DELETE (OWNER-VERIFIED): Cancel / remove a carrier listing by id + owner_phone
+@app.delete("/delete-carrier/{carrier_id}")
+def delete_carrier(carrier_id: int, owner_phone: str):
+    """Deletes a parcel carrier record from MySQL after verifying owner_phone."""
+    clean_owner_phone = _validate_phone(owner_phone)
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute("SELECT id, phone FROM parcel_carriers WHERE id = %s", (carrier_id,))
+        existing = cursor.fetchone()
+        if existing is None:
+            raise HTTPException(status_code=404, detail=f"Carrier #{carrier_id} not found.")
+        if existing["phone"] != clean_owner_phone:
+            raise HTTPException(
+                status_code=403,
+                detail="Unauthorized: Only the registered carrier can cancel this listing."
+            )
+
+        cursor.execute("DELETE FROM parcel_carriers WHERE id = %s", (carrier_id,))
+        conn.commit()
+        return {
+            "status": "success",
+            "message": f"Carrier #{carrier_id} deleted successfully."
+        }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     finally:

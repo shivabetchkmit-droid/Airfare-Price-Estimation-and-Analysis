@@ -393,6 +393,123 @@
     box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
   }
 
+  /* SkyRelay CRUD Action Bar, Card Controls & Modal */
+  .parcel-action-row {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .parcel-action-row .search-parcel-btn {
+    margin-top: 0;
+  }
+  .parcel-secondary-btn,
+  .parcel-create-btn {
+    padding: 16px 18px;
+    border-radius: 14px;
+    font: 700 0.98rem "Space Grotesk", sans-serif;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .parcel-secondary-btn {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+  }
+  .parcel-secondary-btn:hover {
+    background: rgba(245, 158, 11, 0.22);
+    transform: translateY(-2px);
+  }
+  .parcel-create-btn {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(16, 185, 129, 0.22) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    color: #7dd3fc;
+  }
+  .parcel-create-btn:hover {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.34) 0%, rgba(16, 185, 129, 0.34) 100%);
+    transform: translateY(-2px);
+  }
+  .carrier-crud-btn {
+    padding: 11px 14px;
+    border-radius: 12px;
+    font: 600 0.9rem "Space Grotesk", sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+  }
+  .carrier-crud-edit {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+  }
+  .carrier-crud-edit:hover {
+    background: rgba(56, 189, 248, 0.26);
+    transform: translateY(-2px);
+  }
+  .carrier-crud-delete {
+    background: rgba(244, 63, 94, 0.14);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: #fda4af;
+  }
+  .carrier-crud-delete:hover {
+    background: rgba(244, 63, 94, 0.26);
+    transform: translateY(-2px);
+  }
+  .crud-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 18, 0.78);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1200;
+  }
+  .crud-modal-overlay[hidden] {
+    display: none !important;
+  }
+  .crud-modal {
+    width: 100%;
+    max-width: 620px;
+    background: linear-gradient(145deg, rgba(14, 25, 44, 0.98) 0%, rgba(9, 15, 29, 0.98) 100%);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 20px;
+    padding: 26px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+  }
+  .crud-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .crud-modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .crud-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  @media (max-width: 780px) {
+    .parcel-action-row,
+    .crud-modal-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
   .portal-badge {
     align-self: flex-start;
     padding: 5px 12px;
@@ -1578,10 +1695,33 @@
           <input type="date" id="parcel-date" required>
         </label>
       </div>
-      <!-- Seamless Luxury Gradient Button - Line completely removed -->
-      <button id="btn-search-parcel" class="search-parcel-btn" type="button">
-        <span>🔍</span> Search Available Flight Carriers
-      </button>
+      <!-- SkyRelay Role-Separated Action Buttons -->
+      <div class="parcel-action-row">
+        <button id="btn-search-parcel" class="search-parcel-btn" type="button">
+          <span>🔍</span> Search Available Flight Carriers
+        </button>
+        <button id="btn-manage-carriers" class="parcel-secondary-btn" type="button">
+          <span>🔐</span> Manage My Listings
+        </button>
+        <button id="btn-open-create-carrier" class="parcel-create-btn" type="button">
+          <span>➕</span> Offer Baggage Space
+        </button>
+      </div>
+    </div>
+
+    <!-- Carrier-Only Verification Bar (Hidden until "Manage My Listings" is clicked) -->
+    <div id="parcel-manage-box" class="panel" hidden style="margin-bottom: 24px; background: linear-gradient(135deg, rgba(14, 25, 44, 0.92) 0%, rgba(8, 16, 30, 0.96) 100%); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 16px; padding: 20px 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+        <div>
+          <h4 style="color: #7dd3fc; margin: 0; font-size: 1.08rem;">🔐 Carrier Self-Service: Manage Your Own Listings</h4>
+          <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 0;">Enter the 10-digit phone number you used when registering as a carrier. Only your own listings can be edited or cancelled.</p>
+        </div>
+        <button id="btn-close-manage" type="button" style="background: transparent; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer;">✕</button>
+      </div>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+        <input id="manage-phone-input" type="tel" maxlength="10" placeholder="Enter your 10-digit registered phone" style="flex: 1; min-width: 220px;">
+        <button id="btn-load-my-listings" type="button" class="action-btn" style="margin: 0; padding: 12px 22px; width: auto;">Load My Listings</button>
+      </div>
     </div>
 
     <!-- Carrier Search Results Container -->
@@ -1608,12 +1748,65 @@
   </section>
 </main>
 
+<!-- SkyRelay CRUD Modal (Create & Update Carrier Listing) -->
+<div id="carrier-crud-modal" class="crud-modal-overlay" hidden>
+  <div class="crud-modal" role="dialog" aria-modal="true" aria-labelledby="carrier-modal-title">
+    <div class="crud-modal-header">
+      <h3 id="carrier-modal-title" style="color: #fbbf24; font-size: 1.25rem; margin: 0;">✏️ Update Carrier Listing</h3>
+      <button id="btn-crud-close-x" type="button" style="background: transparent; border: none; color: #94a3b8; font-size: 1.4rem; cursor: pointer;">✕</button>
+    </div>
+    <div class="crud-modal-grid">
+      <label style="display:flex; flex-direction:column; gap:6px; color:#cbd5e1; font-size:0.88rem;">
+        Traveler Name *
+        <input id="crud-name" type="text" placeholder="e.g. Ramesh">
+      </label>
+      <label style="display:flex; flex-direction:column; gap:6px; color:#cbd5e1; font-size:0.88rem;">
+        WhatsApp / Phone (10 digits) *
+        <input id="crud-phone" type="tel" maxlength="10" placeholder="e.g. 9876543210">
+      </label>
+      <label style="display:flex; flex-direction:column; gap:6px; color:#cbd5e1; font-size:0.88rem;">
+        Source City *
+        <select id="crud-source"></select>
+      </label>
+      <label style="display:flex; flex-direction:column; gap:6px; color:#cbd5e1; font-size:0.88rem;">
+        Destination City *
+        <select id="crud-dest"></select>
+      </label>
+      <label style="display:flex; flex-direction:column; gap:6px; color:#cbd5e1; font-size:0.88rem;">
+        Travel Date *
+        <input id="crud-date" type="date">
+      </label>
+      <label style="display:flex; flex-direction:column; gap:6px; color:#cbd5e1; font-size:0.88rem;">
+        Available Baggage Space
+        <select id="crud-weight">
+          <option value="1 kg">1 kg (Documents / Books)</option>
+          <option value="2 kg" selected>2 kg (Small Parcel)</option>
+          <option value="5 kg">5 kg (Medium Bag Space)</option>
+        </select>
+      </label>
+      <label style="display:flex; flex-direction:column; gap:6px; color:#cbd5e1; font-size:0.88rem;">
+        Airline
+        <input id="crud-airline" type="text" placeholder="e.g. IndiGo, Vistara">
+      </label>
+      <label style="display:flex; flex-direction:column; gap:6px; color:#cbd5e1; font-size:0.88rem;">
+        Flight Number
+        <input id="crud-flight" type="text" placeholder="e.g. UK-830">
+      </label>
+    </div>
+    <div class="crud-modal-actions">
+      <button id="btn-crud-cancel" type="button" class="secondary-btn" style="margin:0; padding:12px 18px;">Cancel</button>
+      <button id="btn-crud-save" type="button" class="action-btn" style="margin:0; padding:12px 22px;">Save Changes</button>
+    </div>
+  </div>
+</div>
+
 <!-- Quick Toast Message for Coming Soon Cards -->
 <div id="toast" class="toast"></div>
 
 <script>
-  // Dynamic API Address: automatically uses current domain (e.g. Render), or localhost if opened locally
-  const API = (window.location.protocol === "file:" || !window.location.origin || window.location.origin === "null")
+  // Dynamic API Address: uses Render/current origin in production, or FastAPI :8000 if opened via Live Server / file://
+  const _isLocalHost = ["127.0.0.1", "localhost", ""].includes(window.location.hostname);
+  const API = (window.location.protocol === "file:" || (_isLocalHost && window.location.port !== "8000"))
     ? "http://127.0.0.1:8000"
     : window.location.origin;
 
@@ -1741,12 +1934,252 @@
   fillSelect($("dep"), TIMES, "Morning");
   fillSelect($("arr"), TIMES, "Afternoon");
 
-  // Step 2: SkyParcel search dropdowns (Default: Hyderabad to Delhi)
+  // Step 2: SkyParcel search & CRUD modal dropdowns (Default: Hyderabad to Delhi)
   fillSelect($("parcel-source"), CITIES, "Hyderabad");
   fillSelect($("parcel-dest"), CITIES, "Delhi");
+  fillSelect($("crud-source"), CITIES, "Hyderabad");
+  fillSelect($("crud-dest"), CITIES, "Delhi");
 
-  // STEP 2: Somesh kosam active flight travelers ni SQLite database nunchi vethike function
+  let lastCarrierViewMode = "search";
+  let editingCarrierId = null;
+  let managedOwnerPhone = "";
+
+  function escapeText(val) {
+    return String(val ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  function ensureOption(selectEl, value) {
+    if (!value) return;
+    const exists = Array.from(selectEl.options).some(o => o.value === value);
+    if (!exists) {
+      const opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = value.replace(/_/g, " ");
+      selectEl.appendChild(opt);
+    }
+    selectEl.value = value;
+  }
+
+  function openCarrierModal(carrier = null) {
+    editingCarrierId = carrier ? carrier.id : null;
+    $("carrier-modal-title").textContent = carrier
+      ? `✏️ Update Your Carrier Listing (#${carrier.id})`
+      : "➕ Offer Baggage Space (Register as Carrier)";
+    $("btn-crud-save").textContent = carrier ? "Save Changes" : "Register Carrier";
+
+    $("crud-name").value = carrier ? (carrier.name || "") : "";
+    $("crud-phone").value = carrier ? (carrier.phone || "").replace(/\D/g, "").slice(0, 10) : managedOwnerPhone;
+    ensureOption($("crud-source"), carrier ? carrier.source_city : $("parcel-source").value);
+    ensureOption($("crud-dest"), carrier ? carrier.destination_city : $("parcel-dest").value);
+    $("crud-date").value = carrier ? (carrier.travel_date || "") : ($("parcel-date").value || isoDate(new Date()));
+    ensureOption($("crud-weight"), carrier ? (carrier.max_weight || "2 kg") : "2 kg");
+    $("crud-airline").value = carrier ? (carrier.airline || "") : "";
+    $("crud-flight").value = carrier ? (carrier.flight || "") : "";
+
+    $("carrier-crud-modal").hidden = false;
+    $("crud-name").focus();
+  }
+
+  function closeCarrierModal() {
+    $("carrier-crud-modal").hidden = true;
+    editingCarrierId = null;
+  }
+
+  $("crud-phone").addEventListener("input", () => {
+    $("crud-phone").value = $("crud-phone").value.replace(/\D/g, "").slice(0, 10);
+  });
+  $("manage-phone-input").addEventListener("input", () => {
+    $("manage-phone-input").value = $("manage-phone-input").value.replace(/\D/g, "").slice(0, 10);
+  });
+  $("btn-crud-close-x").addEventListener("click", closeCarrierModal);
+  $("btn-crud-cancel").addEventListener("click", closeCarrierModal);
+  $("carrier-crud-modal").addEventListener("click", (e) => {
+    if (e.target === $("carrier-crud-modal")) closeCarrierModal();
+  });
+
+  async function saveCarrierModal() {
+    const name = $("crud-name").value.trim();
+    const phone = $("crud-phone").value.trim().replace(/\D/g, "");
+    const source_city = $("crud-source").value;
+    const destination_city = $("crud-dest").value;
+    const travel_date = $("crud-date").value;
+    const max_weight = $("crud-weight").value;
+    const airline = $("crud-airline").value.trim() || "N/A";
+    const flight = $("crud-flight").value.trim() || "N/A";
+
+    if (!name) {
+      showToast("⚠️ Please enter Traveler Name!");
+      $("crud-name").focus();
+      return;
+    }
+    if (phone.length !== 10) {
+      showToast("⚠️ Phone number must be exactly 10 digits!");
+      $("crud-phone").focus();
+      return;
+    }
+    if (source_city === destination_city) {
+      showToast("⚠️ Source and Destination must be different!");
+      return;
+    }
+    if (!travel_date) {
+      showToast("⚠️ Please select a Travel Date!");
+      $("crud-date").focus();
+      return;
+    }
+
+    const saveBtn = $("btn-crud-save");
+    const isEdit = editingCarrierId !== null;
+    saveBtn.disabled = true;
+    saveBtn.textContent = isEdit ? "Updating..." : "Saving...";
+
+    try {
+      const endpoint = isEdit
+        ? `${API}/update-carrier/${editingCarrierId}?owner_phone=${encodeURIComponent(managedOwnerPhone)}`
+        : `${API}/register-carrier`;
+      const method = isEdit ? "PUT" : "POST";
+      const res = await fetch(endpoint, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name, phone, source_city, destination_city, travel_date, airline, flight, max_weight
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Save failed");
+
+      managedOwnerPhone = phone;
+      $("manage-phone-input").value = phone;
+      showToast(isEdit ? "✅ Your carrier listing was updated!" : "🎉 Registered as Parcel Carrier!");
+      closeCarrierModal();
+      $("parcel-manage-box").hidden = false;
+      await loadMyListings();
+    } catch (err) {
+      showToast("❌ " + err.message);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = isEdit ? "Save Changes" : "Register Carrier";
+    }
+  }
+
+  async function deleteCarrierById(carrier) {
+    if (!confirm(`Cancel and remove your listing (${carrier.source_city} -> ${carrier.destination_city} on ${carrier.travel_date})?`)) {
+      return;
+    }
+    try {
+      const res = await fetch(
+        `${API}/delete-carrier/${carrier.id}?owner_phone=${encodeURIComponent(managedOwnerPhone)}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Delete failed");
+      showToast("🗑️ Your carrier listing was cancelled.");
+      await loadMyListings();
+    } catch (err) {
+      showToast("❌ Delete failed: " + err.message);
+    }
+  }
+
+  // Shared card renderer: Sender Search is strictly read-only (allowManage = false);
+  // Carrier "Manage My Listings" enables Edit & Cancel only for the verified owner (allowManage = true).
+  function renderCarrierCards(carriers, summaryTitle, allowManage = false) {
+    const resultsContainer = $("parcel-results");
+    resultsContainer.innerHTML = "";
+
+    const header = document.createElement("div");
+    header.style.cssText = "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; color:#cbd5e1; font-size:0.95rem;";
+    header.innerHTML = `<span>${escapeText(summaryTitle)}</span><span style="color:#fbbf24; font-weight:700;">${carriers.length} Active Flyer${carriers.length === 1 ? "" : "s"}</span>`;
+    resultsContainer.appendChild(header);
+
+    carriers.forEach(c => {
+      const card = document.createElement("div");
+      card.className = "carrier-card";
+
+      const cleanPhone = (c.phone || "").replace(/\D/g, "");
+      const waMsg = encodeURIComponent(`Hi ${c.name}, I saw your SkyRelay flyer courier listing for the ${c.source_city} to ${c.destination_city} flight (${c.airline || 'Flight'} on ${c.travel_date}). I would like to send a parcel/document with you. Can we discuss the details?`);
+      const waLink = `https://wa.me/91${cleanPhone}?text=${waMsg}`;
+
+      const manageButtonsHtml = allowManage
+        ? `<button type="button" class="carrier-crud-btn carrier-crud-edit">✏️ Edit</button>
+           <button type="button" class="carrier-crud-btn carrier-crud-delete">🗑️ Cancel</button>`
+        : `<a href="${waLink}" target="_blank" rel="noopener" class="carrier-whatsapp-btn">
+             <span>💬</span> Connect on WhatsApp
+           </a>
+           <a href="tel:${escapeText(c.phone)}" style="padding: 12px 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; color: #fff; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+             <span>📞</span> Call
+           </a>`;
+
+      card.innerHTML = `
+        <div class="carrier-info">
+          <h3><span>👤</span> ${escapeText(c.name)} ${allowManage ? `<span style="font-size: 0.72rem; background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.45); color: #fbbf24; padding: 2px 8px; border-radius: 6px; font-weight: 600;">#${escapeText(c.id)}</span>` : ""} <span style="font-size: 0.75rem; background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.5); color: #34d399; padding: 3px 8px; border-radius: 6px; font-weight: normal;">● Verified Flight Traveler</span> <span class="skyrelay-air-tag"><span class="air-courier-mini-jet">✈</span> In-Flight Courier</span></h3>
+          <div class="carrier-meta">
+            <span>✈️ <b>${escapeText(c.airline || 'Airline')}</b> (${escapeText(c.flight || 'Flight')})</span>
+            <span>📅 Travel Date: <b>${escapeText(c.travel_date)}</b></span>
+            <span>📍 <b>${escapeText(c.source_city)} ➔ ${escapeText(c.destination_city)}</b></span>
+            <span style="color: #fbbf24;">⚖️ Baggage Space: <b>${escapeText(c.max_weight || '1-2 kg')}</b></span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          ${manageButtonsHtml}
+        </div>
+      `;
+      if (allowManage) {
+        card.querySelector(".carrier-crud-edit").addEventListener("click", () => openCarrierModal(c));
+        card.querySelector(".carrier-crud-delete").addEventListener("click", () => deleteCarrierById(c));
+      }
+      resultsContainer.appendChild(card);
+    });
+  }
+
+  // CARRIER SELF-SERVICE: Load only listings matching the carrier's verified phone number
+  async function loadMyListings() {
+    const phone = $("manage-phone-input").value.trim().replace(/\D/g, "");
+    if (phone.length !== 10) {
+      showToast("⚠️ Please enter your 10-digit registered phone number!");
+      $("manage-phone-input").focus();
+      return;
+    }
+    managedOwnerPhone = phone;
+    lastCarrierViewMode = "manage";
+
+    const resultsContainer = $("parcel-results");
+    resultsContainer.innerHTML = `
+      <div style="text-align: center; padding: 30px; color: var(--text-muted); background: rgba(14, 25, 44, 0.6); border-radius: 16px; border: 1px solid rgba(56, 189, 248, 0.25);">
+        <p style="font-size: 1.15rem; color: #7dd3fc; font-weight: 600; margin-bottom: 6px;"><span class="air-courier-mini-jet">✈</span> Loading your registered listings...</p>
+      </div>
+    `;
+    try {
+      const res = await fetch(`${API}/my-listings?phone=${encodeURIComponent(phone)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Server error");
+      const carriers = data.carriers || [];
+      if (carriers.length === 0) {
+        resultsContainer.innerHTML = `
+          <div style="text-align: center; padding: 40px 20px; background: rgba(14, 25, 44, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;">
+            <div style="font-size: 2.5rem; margin-bottom: 12px;">📭</div>
+            <h4 style="color: #fff; margin-bottom: 8px; font-size: 1.2rem;">No Active Listings Found for ${escapeText(phone)}</h4>
+            <p style="color: var(--text-muted); font-size: 0.95rem; max-width: 520px; margin: 0 auto; line-height: 1.5;">
+              No upcoming carrier listings match this phone number. Click <b>➕ Offer Baggage Space</b> to register one!
+            </p>
+          </div>
+        `;
+        return;
+      }
+      renderCarrierCards(carriers, `🔐 Your Active Carrier Listings (${phone})`, true);
+    } catch (err) {
+      resultsContainer.innerHTML = `
+        <div style="text-align: center; padding: 30px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 16px; color: #fca5a5;">
+          ⚠️ Failed to load your listings: ${escapeText(err.message)}
+        </div>
+      `;
+    }
+  }
+
+  // STEP 2: Somesh (Sender) searches active flight travelers (strictly Read-Only view)
   async function searchCarriers() {
+    lastCarrierViewMode = "search";
+    $("parcel-manage-box").hidden = true;
     const src = $("parcel-source").value;
     const dst = $("parcel-dest").value;
     const dateVal = $("parcel-date").value;
@@ -1767,7 +2200,7 @@
     resultsContainer.innerHTML = `
       <div style="text-align: center; padding: 30px; color: var(--text-muted); background: rgba(14, 25, 44, 0.6); border-radius: 16px; border: 1px solid rgba(245, 158, 11, 0.2);">
         <p style="font-size: 1.15rem; color: #fbbf24; font-weight: 600; margin-bottom: 6px;"><span class="air-courier-mini-jet">✈</span> Finding available flight travelers...</p>
-        <small style="color: var(--text-muted);">Route: <b>${src}</b> ➔ <b>${dst}</b> | Date: <b>${dateVal}</b></small>
+        <small style="color: var(--text-muted);">Route: <b>${escapeText(src)}</b> ➔ <b>${escapeText(dst)}</b> | Date: <b>${escapeText(dateVal)}</b></small>
       </div>
     `;
 
@@ -1785,55 +2218,37 @@
         resultsContainer.innerHTML = `
           <div style="text-align: center; padding: 40px 20px; background: rgba(14, 25, 44, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;">
             <div style="font-size: 2.5rem; margin-bottom: 12px;">📭</div>
-            <h4 style="color: #fff; margin-bottom: 8px; font-size: 1.2rem;">No Active Carriers Found for ${dateVal}</h4>
+            <h4 style="color: #fff; margin-bottom: 8px; font-size: 1.2rem;">No Active Carriers Found for ${escapeText(dateVal)}</h4>
             <p style="color: var(--text-muted); font-size: 0.95rem; max-width: 520px; margin: 0 auto; line-height: 1.5;">
-              No flight travelers are currently registered to carry parcels from <b>${src}</b> to <b>${dst}</b> on <b>${dateVal}</b>. Please check back later or try selecting a different date!
+              No flight travelers are currently registered to carry parcels from <b>${escapeText(src)}</b> to <b>${escapeText(dst)}</b> on <b>${escapeText(dateVal)}</b>. Please check back later or try selecting a different date!
             </p>
           </div>
         `;
         return;
       }
 
-      resultsContainer.innerHTML = "";
-      carriers.forEach(c => {
-        const card = document.createElement("div");
-        card.className = "carrier-card";
-
-        const cleanPhone = (c.phone || "").replace(/\D/g, "");
-        const waMsg = encodeURIComponent(`Hi ${c.name}, I saw your SkyRelay flyer courier listing for the ${c.source_city} to ${c.destination_city} flight (${c.airline || 'Flight'} on ${c.travel_date}). I would like to send a parcel/document with you. Can we discuss the details?`);
-        const waLink = `https://wa.me/91${cleanPhone}?text=${waMsg}`;
-
-        card.innerHTML = `
-          <div class="carrier-info">
-            <h3><span>👤</span> ${c.name} <span style="font-size: 0.75rem; background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.5); color: #34d399; padding: 3px 8px; border-radius: 6px; font-weight: normal;">● Verified Flight Traveler</span> <span class="skyrelay-air-tag"><span class="air-courier-mini-jet">✈</span> In-Flight Courier</span></h3>
-            <div class="carrier-meta">
-              <span>✈️ <b>${c.airline || 'Airline'}</b> (${c.flight || 'Flight'})</span>
-              <span>📅 Travel Date: <b>${c.travel_date}</b></span>
-              <span>📍 <b>${c.source_city} ➔ ${c.destination_city}</b></span>
-              <span style="color: #fbbf24;">⚖️ Baggage Space: <b>${c.max_weight || '1-2 kg'}</b></span>
-            </div>
-          </div>
-          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <a href="${waLink}" target="_blank" rel="noopener" class="carrier-whatsapp-btn">
-              <span>💬</span> Connect on WhatsApp
-            </a>
-            <a href="tel:${c.phone}" style="padding: 12px 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; color: #fff; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
-              <span>📞</span> Call
-            </a>
-          </div>
-        `;
-        resultsContainer.appendChild(card);
-      });
+      renderCarrierCards(carriers, `🔍 Matching Flyers: ${src} ➔ ${dst} (${dateVal})`, false);
     } catch (err) {
       resultsContainer.innerHTML = `
         <div style="text-align: center; padding: 30px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 16px; color: #fca5a5;">
-          ⚠️ Carrier search failed: ${err.message}. Please check if the backend server is running.
+          ⚠️ Carrier search failed: ${escapeText(err.message)}. Please check if the backend server is running.
         </div>
       `;
     }
   }
 
   $("btn-search-parcel").addEventListener("click", searchCarriers);
+  $("btn-manage-carriers").addEventListener("click", () => {
+    const box = $("parcel-manage-box");
+    box.hidden = !box.hidden;
+    if (!box.hidden) {
+      $("manage-phone-input").focus();
+    }
+  });
+  $("btn-close-manage").addEventListener("click", () => { $("parcel-manage-box").hidden = true; });
+  $("btn-load-my-listings").addEventListener("click", loadMyListings);
+  $("btn-open-create-carrier").addEventListener("click", () => openCarrierModal(null));
+  $("btn-crud-save").addEventListener("click", saveCarrierModal);
 
   // Dynamic Date Bounds (1 to 49 days)
   const MAX_DAYS = 49;
@@ -1860,6 +2275,10 @@
     const pDate = $("parcel-date");
     if (pDate) {
       pDate.min = isoDate(new Date());
+    }
+    const cDate = $("crud-date");
+    if (cDate) {
+      cDate.min = isoDate(new Date());
     }
   })();
 
