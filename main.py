@@ -21,7 +21,7 @@ from datetime import date, timedelta
 from fastapi.middleware.cors import CORSMiddleware
 
 # Helper modules from services/
-from route_support import check_route
+from route_support import check_route, CITY_COORDS, KNOWN_CITIES, normalize_city
 from festivals import festival_near, describe, COVERED_UNTIL
 from tourism_support import get_tourism, get_route_sights
 from weather_support import get_destination_weather
@@ -559,7 +559,9 @@ def festival_check(travel_date: date):
 # and Somesh lanti senders vallani contact cheyadaniki ee endpoints use avthayi.
 # ============================================================================
 
+import re
 import mysql.connector
+from mysql.connector import errorcode
 from datetime import datetime
 
 def _load_env_file(env_path):
@@ -578,40 +580,200 @@ def _load_env_file(env_path):
 
 _load_env_file(os.path.join(BASE_DIR, ".env"))
 
+def _db_config(include_database: bool = True) -> dict:
+    cfg = {
+        "host": os.getenv("MYSQL_HOST", "localhost"),
+        "port": int(os.getenv("MYSQL_PORT", "3306")),
+        "user": os.getenv("MYSQL_USER", "root"),
+        "password": os.getenv("MYSQL_PASSWORD", ""),
+    }
+    if include_database:
+        cfg["database"] = os.getenv("MYSQL_DATABASE", "parcel_db")
+    return cfg
+
 def get_db_connection():
-    return mysql.connector.connect(
-        host=os.getenv("MYSQL_HOST", "localhost"),
-        port=int(os.getenv("MYSQL_PORT", "3306")),
-        user=os.getenv("MYSQL_USER", "root"),
-        password=os.getenv("MYSQL_PASSWORD", ""),
-        database=os.getenv("MYSQL_DATABASE", "parcel_db"),
+    return mysql.connector.connect(**_db_config(include_database=True))
+
+def _seed_cities(cursor) -> None:
+    """Seed supported cities from route_support.CITY_COORDS into the cities lookup table."""
+    rows = [
+        (city, float(lat), float(lon), 1 if city in KNOWN_CITIES else 0)
+        for city, (lat, lon) in CITY_COORDS.items()
+    ]
+    cursor.executemany(
+        """
+        INSERT IGNORE INTO cities (name, latitude, longitude, is_ml_supported)
+        VALUES (%s, %s, %s, %s)
+        """,
+        rows,
     )
 
+def _get_or_create_city_id(cursor, city_name: str) -> int:
+    """Resolve a city name to its cities.id, inserting it if not yet in the lookup table."""
+    clean = city_name.strip()
+    if not clean:
+        raise HTTPException(status_code=400, detail="City name cannot be empty.")
+    canonical = normalize_city(clean) or clean
+    cursor.execute("SELECT id FROM cities WHERE LOWER(name) = LOWER(%s)", (canonical,))
+    row = cursor.fetchone()
+    if row:
+        return row[0] if isinstance(row, tuple) else row["id"]
+    cursor.execute(
+        "INSERT INTO cities (name, is_ml_supported) VALUES (%s, %s)",
+        (canonical, 1 if canonical in KNOWN_CITIES else 0),
+    )
+    return cursor.lastrowid
+
+def _get_or_create_carrier_id(cursor, name: str, clean_phone: str) -> int:
+    """Resolve a carrier by unique 10-digit phone or create a new carriers record."""
+    clean_name = name.strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="Carrier name cannot be empty.")
+    cursor.execute("SELECT id, name FROM carriers WHERE phone = %s", (clean_phone,))
+    row = cursor.fetchone()
+    if row:
+        carrier_id = row[0] if isinstance(row, tuple) else row["id"]
+        existing_name = row[1] if isinstance(row, tuple) else row["name"]
+        if clean_name != existing_name:
+            cursor.execute("UPDATE carriers SET name = %s WHERE id = %s", (clean_name, carrier_id))
+        return carrier_id
+    cursor.execute("INSERT INTO carriers (name, phone) VALUES (%s, %s)", (clean_name, clean_phone))
+    return cursor.lastrowid
+
+def _migrate_legacy_parcel_carriers(cursor) -> None:
+    """One-time migration from the old flat parcel_carriers table to normalized 3NF tables."""
+    cursor.execute("SHOW TABLES LIKE 'parcel_carriers'")
+    if not cursor.fetchone():
+        return
+
+    cursor.execute(
+        """
+        SELECT id, name, phone, source_city, destination_city, travel_date, airline, flight, max_weight, created_at
+        FROM parcel_carriers
+        ORDER BY id ASC
+        """
+    )
+    legacy_rows = cursor.fetchall()
+    for row in legacy_rows:
+        old_id, name, phone, src, dst, t_date, airline, flight, max_weight, created_at = row
+        digits = "".join(filter(str.isdigit, str(phone or "")))
+        if len(digits) != 10:
+            continue
+        try:
+            parsed_date = date.fromisoformat(str(t_date).strip())
+        except ValueError:
+            continue
+        try:
+            parsed_created = datetime.fromisoformat(str(created_at).strip()) if created_at else datetime.now()
+        except ValueError:
+            parsed_created = datetime.now()
+
+        carrier_id = _get_or_create_carrier_id(cursor, name or "Traveler", digits)
+        src_id = _get_or_create_city_id(cursor, src)
+        dst_id = _get_or_create_city_id(cursor, dst)
+        if src_id == dst_id:
+            continue
+
+        cursor.execute(
+            """
+            INSERT IGNORE INTO carrier_listings
+            (id, carrier_id, source_city_id, destination_city_id, travel_date, airline, flight, max_weight, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (
+                old_id,
+                carrier_id,
+                src_id,
+                dst_id,
+                parsed_date,
+                (airline or "N/A").strip(),
+                (flight or "N/A").strip(),
+                (max_weight or "2 kg").strip(),
+                parsed_created,
+            ),
+        )
+
+    cursor.execute("DROP TABLE parcel_carriers")
+
 def init_parcel_db():
-    """Carrier details permanently store avvadaniki MySQL table create chesthundhi."""
+    """Creates normalized MySQL tables (carriers, cities, carrier_listings) with Foreign Keys & Constraints."""
+    db_name = os.getenv("MYSQL_DATABASE", "parcel_db")
+    if not re.fullmatch(r"[A-Za-z0-9_]+", db_name):
+        raise RuntimeError(f"Invalid MYSQL_DATABASE name: {db_name}")
+
+    bootstrap_conn = mysql.connector.connect(**_db_config(include_database=False))
+    bootstrap_cur = bootstrap_conn.cursor()
+    try:
+        bootstrap_cur.execute(
+            f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+        )
+        bootstrap_conn.commit()
+    finally:
+        bootstrap_cur.close()
+        bootstrap_conn.close()
+
     conn = get_db_connection()
     cursor = conn.cursor()
     try:
+        # 1. Parent table: unique travelers identified by 10-digit phone
         cursor.execute("""
-            CREATE TABLE IF NOT EXISTS parcel_carriers (
+            CREATE TABLE IF NOT EXISTS carriers (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 name VARCHAR(100) NOT NULL,
-                phone VARCHAR(15) NOT NULL,
-                source_city VARCHAR(100) NOT NULL,
-                destination_city VARCHAR(100) NOT NULL,
-                travel_date VARCHAR(20) NOT NULL,
-                airline VARCHAR(100),
-                flight VARCHAR(50),
-                max_weight VARCHAR(50),
-                created_at VARCHAR(50)
-            )
+                phone VARCHAR(10) NOT NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY uq_carrier_phone (phone),
+                CONSTRAINT chk_carrier_phone_len CHECK (CHAR_LENGTH(phone) = 10)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
         """)
+
+        # 2. Lookup table: normalized city master list with coordinates
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS cities (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                latitude DECIMAL(8, 4) NULL,
+                longitude DECIMAL(8, 4) NULL,
+                is_ml_supported TINYINT(1) NOT NULL DEFAULT 0,
+                UNIQUE KEY uq_city_name (name)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        """)
+
+        # 3. Child table: baggage listings linked via Foreign Keys to carriers & cities
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS carrier_listings (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                carrier_id INT NOT NULL,
+                source_city_id INT NOT NULL,
+                destination_city_id INT NOT NULL,
+                travel_date DATE NOT NULL,
+                airline VARCHAR(100) DEFAULT 'N/A',
+                flight VARCHAR(50) DEFAULT 'N/A',
+                max_weight VARCHAR(50) DEFAULT '2 kg',
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT fk_listing_carrier FOREIGN KEY (carrier_id)
+                    REFERENCES carriers(id) ON DELETE CASCADE ON UPDATE CASCADE,
+                CONSTRAINT fk_listing_source_city FOREIGN KEY (source_city_id)
+                    REFERENCES cities(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_listing_dest_city FOREIGN KEY (destination_city_id)
+                    REFERENCES cities(id) ON DELETE RESTRICT,
+                CONSTRAINT chk_diff_cities CHECK (source_city_id <> destination_city_id),
+                UNIQUE KEY uq_carrier_trip (carrier_id, source_city_id, destination_city_id, travel_date, flight),
+                INDEX idx_route_date (source_city_id, destination_city_id, travel_date)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        """)
+
+        _seed_cities(cursor)
+        _migrate_legacy_parcel_carriers(cursor)
         conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         cursor.close()
         conn.close()
 
-# Server start avvagane database table ready ga untundi
+# Server start avvagane normalized database tables ready ga untayi
 init_parcel_db()
 
 
@@ -638,9 +800,58 @@ def _validate_phone(phone: str) -> str:
     return clean_phone
 
 
+# Helper: Validate YYYY-MM-DD travel date and reject past dates on writes
+def _validate_travel_date(raw_date: str, allow_past: bool = False) -> date:
+    try:
+        parsed = date.fromisoformat(raw_date.strip())
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid travel_date format. Use YYYY-MM-DD."
+        )
+    if not allow_past and parsed < date.today():
+        raise HTTPException(
+            status_code=400,
+            detail="Travel date cannot be in the past."
+        )
+    return parsed
+
+
 # Helper: Purge expired carrier listings whose travel_date has passed
-def _purge_expired_carriers(cursor, today_str: str) -> None:
-    cursor.execute("DELETE FROM parcel_carriers WHERE travel_date < %s", (today_str,))
+def _purge_expired_carriers(cursor, today_date: date) -> None:
+    cursor.execute("DELETE FROM carrier_listings WHERE travel_date < %s", (today_date,))
+
+
+# Shared JOIN query returning API-compatible fields across normalized tables
+LISTING_SELECT_SQL = """
+    SELECT
+        cl.id,
+        c.name,
+        c.phone,
+        sc.name AS source_city,
+        dc.name AS destination_city,
+        cl.travel_date,
+        cl.airline,
+        cl.flight,
+        cl.max_weight,
+        cl.created_at,
+        cl.carrier_id,
+        cl.source_city_id,
+        cl.destination_city_id
+    FROM carrier_listings cl
+    INNER JOIN carriers c ON cl.carrier_id = c.id
+    INNER JOIN cities sc ON cl.source_city_id = sc.id
+    INNER JOIN cities dc ON cl.destination_city_id = dc.id
+"""
+
+
+def _serialize_listing(row: dict) -> dict:
+    item = dict(row)
+    if isinstance(item.get("travel_date"), (date, datetime)):
+        item["travel_date"] = item["travel_date"].isoformat()[:10]
+    if isinstance(item.get("created_at"), datetime):
+        item["created_at"] = item["created_at"].isoformat()
+    return item
 
 
 # STEP 1 ENDPOINT: Ramesh lanti travelers parcel carrier ga register avvadaniki
@@ -648,41 +859,65 @@ def _purge_expired_carriers(cursor, today_str: str) -> None:
 def register_carrier(carrier: ParcelCarrierInput):
     """
     Ramesh flight lo travel chesthunappudu, chinna parcel carry cheyadaniki
-    willing unte athani details ni database lo store chesthundhi.
+    willing unte athani details ni normalized MySQL tables (carriers + carrier_listings) lo store chesthundhi.
     Store chese mundhu past/completed flight dates ni automatic ga database nundi delete chesthundhi.
     """
     clean_phone = _validate_phone(carrier.phone)
+    parsed_date = _validate_travel_date(carrier.travel_date, allow_past=False)
+    today_date = date.today()
 
-    today_str = date.today().isoformat()
     conn = None
     cursor = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
         # RULE 1: Flight date complete aypoyina paatha records automatic ga permanent ga delete avuthayi
-        _purge_expired_carriers(cursor, today_str)
+        _purge_expired_carriers(cursor, today_date)
+
+        carrier_id = _get_or_create_carrier_id(cursor, carrier.name, clean_phone)
+        source_city_id = _get_or_create_city_id(cursor, carrier.source_city)
+        dest_city_id = _get_or_create_city_id(cursor, carrier.destination_city)
+        if source_city_id == dest_city_id:
+            raise HTTPException(status_code=400, detail="Source and destination cities must be different.")
 
         cursor.execute("""
-            INSERT INTO parcel_carriers 
-            (name, phone, source_city, destination_city, travel_date, airline, flight, max_weight, created_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO carrier_listings
+            (carrier_id, source_city_id, destination_city_id, travel_date, airline, flight, max_weight, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         """, (
-            carrier.name.strip(),
-            clean_phone,
-            carrier.source_city.strip(),
-            carrier.destination_city.strip(),
-            carrier.travel_date.strip(),
-            carrier.airline,
-            carrier.flight,
-            carrier.max_weight,
-            datetime.now().isoformat()
+            carrier_id,
+            source_city_id,
+            dest_city_id,
+            parsed_date,
+            (carrier.airline or "N/A").strip(),
+            (carrier.flight or "N/A").strip(),
+            (carrier.max_weight or "2 kg").strip(),
+            datetime.now(),
         ))
+        listing_id = cursor.lastrowid
         conn.commit()
         return {
             "status": "success",
-            "message": f"Awesome! {carrier.name} is now registered as a Parcel Carrier on this route."
+            "listing_id": listing_id,
+            "carrier_id": carrier_id,
+            "message": f"Awesome! {carrier.name.strip()} is now registered as a Parcel Carrier on this route."
         }
+    except HTTPException:
+        if conn is not None:
+            conn.rollback()
+        raise
+    except mysql.connector.Error as e:
+        if conn is not None:
+            conn.rollback()
+        if e.errno == errorcode.ER_DUP_ENTRY:
+            raise HTTPException(
+                status_code=409,
+                detail="You already have an active carrier listing for this exact route, flight, and date."
+            )
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     except Exception as e:
+        if conn is not None:
+            conn.rollback()
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     finally:
         if cursor is not None:
@@ -699,7 +934,7 @@ def find_carriers(source: str, destination: str, travel_date: Optional[str] = No
     1. Past flight travel dates aypoyina entries (< today) automatic ga database nundi permanently delete aypothayi.
     2. Date select cheyakapothe evari names chupinchadhu (Strict validation).
     """
-    today_str = date.today().isoformat()
+    today_date = date.today()
     conn = None
     cursor = None
     try:
@@ -707,7 +942,7 @@ def find_carriers(source: str, destination: str, travel_date: Optional[str] = No
         cursor = conn.cursor(dictionary=True)
 
         # RULE 1: Flight date aypoyina records ni automatic ga permanent ga delete chesthunnam
-        _purge_expired_carriers(cursor, today_str)
+        _purge_expired_carriers(cursor, today_date)
         conn.commit()
 
         # RULE 2: Date select cheyakapothe ye names chupinchakudadhu
@@ -718,24 +953,32 @@ def find_carriers(source: str, destination: str, travel_date: Optional[str] = No
                 "carriers": []
             }
 
-        # Specific date match ayye travelers ni matrame thestham
-        cursor.execute("""
-            SELECT * FROM parcel_carriers 
-            WHERE LOWER(source_city) = LOWER(%s) 
-              AND LOWER(destination_city) = LOWER(%s)
-              AND travel_date = %s
-              AND travel_date >= %s
-            ORDER BY id DESC
-        """, (source.strip(), destination.strip(), travel_date.strip(), today_str))
+        parsed_date = _validate_travel_date(travel_date, allow_past=True)
+        norm_src = normalize_city(source) or source.strip()
+        norm_dst = normalize_city(destination) or destination.strip()
+
+        # Specific date match ayye travelers ni JOIN dwara thestham
+        cursor.execute(f"""
+            {LISTING_SELECT_SQL}
+            WHERE LOWER(sc.name) = LOWER(%s)
+              AND LOWER(dc.name) = LOWER(%s)
+              AND cl.travel_date = %s
+              AND cl.travel_date >= %s
+            ORDER BY cl.id DESC
+        """, (norm_src, norm_dst, parsed_date, today_date))
 
         rows = cursor.fetchall()
-        carriers = [dict(row) for row in rows]
+        carriers = [_serialize_listing(row) for row in rows]
         return {
             "status": "success",
             "count": len(carriers),
             "carriers": carriers
         }
+    except HTTPException:
+        raise
     except Exception as e:
+        if conn is not None:
+            conn.rollback()
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     finally:
         if cursor is not None:
@@ -764,27 +1007,32 @@ class ParcelCarrierUpdate(BaseModel):
 def get_my_listings(phone: str):
     """Returns active parcel carrier listings belonging to the verified 10-digit phone number."""
     clean_phone = _validate_phone(phone)
-    today_str = date.today().isoformat()
+    today_date = date.today()
     conn = None
     cursor = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
-        _purge_expired_carriers(cursor, today_str)
+        _purge_expired_carriers(cursor, today_date)
         conn.commit()
 
-        cursor.execute(
-            "SELECT * FROM parcel_carriers WHERE phone = %s AND travel_date >= %s ORDER BY id DESC",
-            (clean_phone, today_str)
-        )
+        cursor.execute(f"""
+            {LISTING_SELECT_SQL}
+            WHERE c.phone = %s AND cl.travel_date >= %s
+            ORDER BY cl.id DESC
+        """, (clean_phone, today_date))
         rows = cursor.fetchall()
-        carriers = [dict(row) for row in rows]
+        carriers = [_serialize_listing(row) for row in rows]
         return {
             "status": "success",
             "count": len(carriers),
             "carriers": carriers
         }
+    except HTTPException:
+        raise
     except Exception as e:
+        if conn is not None:
+            conn.rollback()
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     finally:
         if cursor is not None:
@@ -793,10 +1041,10 @@ def get_my_listings(phone: str):
             conn.close()
 
 
-# UPDATE (OWNER-VERIFIED): Edit an existing carrier's details by id + owner_phone
+# UPDATE (OWNER-VERIFIED): Edit an existing carrier's details by listing id + owner_phone
 @app.put("/update-carrier/{carrier_id}")
 def update_carrier(carrier_id: int, updates: ParcelCarrierUpdate, owner_phone: str):
-    """Updates an existing parcel carrier record in MySQL after verifying owner_phone."""
+    """Updates an existing carrier profile/listing across normalized MySQL tables after verifying owner_phone."""
     clean_owner_phone = _validate_phone(owner_phone)
     payload = updates.model_dump(exclude_none=True)
     if not payload:
@@ -811,10 +1059,8 @@ def update_carrier(carrier_id: int, updates: ParcelCarrierUpdate, owner_phone: s
             if text_field in ("name", "source_city", "destination_city", "travel_date") and not payload[text_field]:
                 raise HTTPException(status_code=400, detail=f"{text_field} cannot be empty.")
 
-    allowed_columns = ("name", "phone", "source_city", "destination_city", "travel_date", "airline", "flight", "max_weight")
-    fields_to_set = [(col, payload[col]) for col in allowed_columns if col in payload]
-    if not fields_to_set:
-        raise HTTPException(status_code=400, detail="No valid fields provided to update.")
+    if "travel_date" in payload:
+        payload["travel_date"] = _validate_travel_date(payload["travel_date"], allow_past=False)
 
     conn = None
     cursor = None
@@ -822,7 +1068,12 @@ def update_carrier(carrier_id: int, updates: ParcelCarrierUpdate, owner_phone: s
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
 
-        cursor.execute("SELECT id, phone FROM parcel_carriers WHERE id = %s", (carrier_id,))
+        cursor.execute("""
+            SELECT cl.id, cl.carrier_id, cl.source_city_id, cl.destination_city_id, c.phone
+            FROM carrier_listings cl
+            INNER JOIN carriers c ON cl.carrier_id = c.id
+            WHERE cl.id = %s
+        """, (carrier_id,))
         existing = cursor.fetchone()
         if existing is None:
             raise HTTPException(status_code=404, detail=f"Carrier #{carrier_id} not found.")
@@ -832,21 +1083,69 @@ def update_carrier(carrier_id: int, updates: ParcelCarrierUpdate, owner_phone: s
                 detail="Unauthorized: Phone number does not match this carrier listing."
             )
 
-        set_clause = ", ".join(f"{col} = %s" for col, _ in fields_to_set)
-        values = [val for _, val in fields_to_set] + [carrier_id]
-        cursor.execute(f"UPDATE parcel_carriers SET {set_clause} WHERE id = %s", tuple(values))
+        # Update parent carriers table if name or phone changed
+        carrier_updates = []
+        carrier_values = []
+        if "name" in payload:
+            carrier_updates.append("name = %s")
+            carrier_values.append(payload["name"])
+        if "phone" in payload:
+            carrier_updates.append("phone = %s")
+            carrier_values.append(payload["phone"])
+        if carrier_updates:
+            carrier_values.append(existing["carrier_id"])
+            cursor.execute(
+                f"UPDATE carriers SET {', '.join(carrier_updates)} WHERE id = %s",
+                tuple(carrier_values)
+            )
+
+        # Update child carrier_listings table if route/flight/date fields changed
+        listing_fields = []
+        new_src_id = existing["source_city_id"]
+        new_dst_id = existing["destination_city_id"]
+        if "source_city" in payload:
+            new_src_id = _get_or_create_city_id(cursor, payload["source_city"])
+            listing_fields.append(("source_city_id", new_src_id))
+        if "destination_city" in payload:
+            new_dst_id = _get_or_create_city_id(cursor, payload["destination_city"])
+            listing_fields.append(("destination_city_id", new_dst_id))
+        if new_src_id == new_dst_id:
+            raise HTTPException(status_code=400, detail="Source and destination cities must be different.")
+
+        for col in ("travel_date", "airline", "flight", "max_weight"):
+            if col in payload:
+                listing_fields.append((col, payload[col]))
+
+        if listing_fields:
+            set_clause = ", ".join(f"{col} = %s" for col, _ in listing_fields)
+            values = [val for _, val in listing_fields] + [carrier_id]
+            cursor.execute(f"UPDATE carrier_listings SET {set_clause} WHERE id = %s", tuple(values))
+
         conn.commit()
 
-        cursor.execute("SELECT * FROM parcel_carriers WHERE id = %s", (carrier_id,))
-        updated_carrier = dict(cursor.fetchone())
+        cursor.execute(f"{LISTING_SELECT_SQL} WHERE cl.id = %s", (carrier_id,))
+        updated_carrier = _serialize_listing(cursor.fetchone())
         return {
             "status": "success",
             "message": f"Carrier #{carrier_id} updated successfully.",
             "carrier": updated_carrier
         }
     except HTTPException:
+        if conn is not None:
+            conn.rollback()
         raise
+    except mysql.connector.Error as e:
+        if conn is not None:
+            conn.rollback()
+        if e.errno == errorcode.ER_DUP_ENTRY:
+            raise HTTPException(
+                status_code=409,
+                detail="Duplicate phone number or identical carrier trip listing already exists."
+            )
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     except Exception as e:
+        if conn is not None:
+            conn.rollback()
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     finally:
         if cursor is not None:
@@ -858,7 +1157,7 @@ def update_carrier(carrier_id: int, updates: ParcelCarrierUpdate, owner_phone: s
 # DELETE (OWNER-VERIFIED): Cancel / remove a carrier listing by id + owner_phone
 @app.delete("/delete-carrier/{carrier_id}")
 def delete_carrier(carrier_id: int, owner_phone: str):
-    """Deletes a parcel carrier record from MySQL after verifying owner_phone."""
+    """Deletes a parcel carrier listing from MySQL after verifying owner_phone."""
     clean_owner_phone = _validate_phone(owner_phone)
     conn = None
     cursor = None
@@ -866,7 +1165,12 @@ def delete_carrier(carrier_id: int, owner_phone: str):
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
 
-        cursor.execute("SELECT id, phone FROM parcel_carriers WHERE id = %s", (carrier_id,))
+        cursor.execute("""
+            SELECT cl.id, c.phone
+            FROM carrier_listings cl
+            INNER JOIN carriers c ON cl.carrier_id = c.id
+            WHERE cl.id = %s
+        """, (carrier_id,))
         existing = cursor.fetchone()
         if existing is None:
             raise HTTPException(status_code=404, detail=f"Carrier #{carrier_id} not found.")
@@ -876,15 +1180,19 @@ def delete_carrier(carrier_id: int, owner_phone: str):
                 detail="Unauthorized: Only the registered carrier can cancel this listing."
             )
 
-        cursor.execute("DELETE FROM parcel_carriers WHERE id = %s", (carrier_id,))
+        cursor.execute("DELETE FROM carrier_listings WHERE id = %s", (carrier_id,))
         conn.commit()
         return {
             "status": "success",
             "message": f"Carrier #{carrier_id} deleted successfully."
         }
     except HTTPException:
+        if conn is not None:
+            conn.rollback()
         raise
     except Exception as e:
+        if conn is not None:
+            conn.rollback()
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
     finally:
         if cursor is not None:

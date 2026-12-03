@@ -1387,9 +1387,41 @@
     50% { transform: translateX(4px) scale(1.15); color: #fde68a; }
     100% { transform: translateX(0); }
   }
+
+  /* Accessibility: Skip Link, Keyboard Focus Ring & Reduced Motion */
+  .skip-link {
+    position: absolute;
+    top: -100px;
+    left: 16px;
+    z-index: 999;
+    background: #0284c7;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top 0.15s ease;
+  }
+  .skip-link:focus {
+    top: 12px;
+  }
+  :is(a, button, input, select, [role="button"]):focus-visible {
+    outline: 2px solid var(--primary-glow);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    .ambient-sky-tracker { display: none; }
+  }
 </style>
 </head>
 <body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
 
 <!-- Ambient Background High-Altitude Jet Tracker (Idea 3) -->
 <div class="ambient-sky-tracker" aria-hidden="true">
@@ -1399,25 +1431,25 @@
 <!-- Top 3D Glass Header -->
 <header>
   <div class="nav-container">
-    <div id="nav-brand" class="brand">
-      <div class="brand-icon">✈</div>
+    <div id="nav-brand" class="brand" role="button" tabindex="0" aria-label="AeroX Home Dashboard">
+      <div class="brand-icon" aria-hidden="true">✈</div>
       <div>AeroX <span>3D</span></div>
     </div>
 
     <!-- Dashboard Tabs -->
-    <nav class="nav-tabs">
-      <button id="tab-home" class="tab-btn active" type="button">
-        <span>🏠</span> Dashboard
+    <nav class="nav-tabs" aria-label="Primary portal navigation">
+      <button id="tab-home" class="tab-btn active" type="button" aria-current="page">
+        <span aria-hidden="true">🏠</span> Dashboard
       </button>
       <button id="tab-tourist" class="tab-btn" type="button">
-        <span>🌴</span> Tourist
+        <span aria-hidden="true">🌴</span> Tourist
       </button>
       <button id="tab-regular" class="tab-btn" type="button">
-        <span>💼</span> Common Passenger
+        <span aria-hidden="true">💼</span> Common Passenger
       </button>
       <!-- Step 2: SkyRelay Tab Navigation Button -->
       <button id="tab-parcel" class="tab-btn" type="button">
-        <span>⚡</span> SkyRelay Express
+        <span aria-hidden="true">⚡</span> SkyRelay Express
       </button>
     </nav>
 
@@ -1430,7 +1462,7 @@
   </div>
 </header>
 
-<main>
+<main id="main-content" tabindex="-1">
   <!-- ========================================================================= -->
   <!-- 1. DASHBOARD HOME VIEW: INITIAL SCREEN DISPLAYING THE PORTAL BOXES        -->
   <!-- ========================================================================= -->
@@ -1444,44 +1476,44 @@
     <div class="cards-grid">
       
       <!-- BOX 1: TOURIST PORTAL (ACTIVE / CLICKABLE) -->
-      <div id="box-tourist" class="portal-card tourist-card">
+      <div id="box-tourist" class="portal-card tourist-card" role="button" tabindex="0" aria-label="Open Tourist Portal: ML flight fare prediction, live weather, price trends, hotels, and sights">
         <div>
           <span class="portal-badge live">● Ready to Launch</span>
-          <div class="portal-icon-3d">🌴</div>
+          <div class="portal-icon-3d" aria-hidden="true">🌴</div>
           <h3>Tourist Portal</h3>
           <p>Designed for vacationers: Full ML flight fare prediction, live destination weather, 49-day price trends, plus destination hotels, attractions, and air-corridor sights.</p>
         </div>
         <div class="portal-action-row">
           <span>Open Tourist Suite</span>
-          <span class="arrow-launch">→</span>
+          <span class="arrow-launch" aria-hidden="true">→</span>
         </div>
       </div>
 
       <!-- BOX 2: REGULAR / COMMON PASSENGER PORTAL (ACTIVE / CLICKABLE) -->
-      <div id="box-regular" class="portal-card regular-card">
+      <div id="box-regular" class="portal-card regular-card" role="button" tabindex="0" aria-label="Open Common Passenger Portal: fare prediction, weather alerts, cheapest airline comparison, and commuter tips">
         <div>
           <span class="portal-badge live" style="background: rgba(16, 185, 129, 0.2); border-color: rgba(16, 185, 129, 0.5);">● Ready to Launch</span>
-          <div class="portal-icon-3d">💼</div>
+          <div class="portal-icon-3d" aria-hidden="true">💼</div>
           <h3>Common Passenger Portal</h3>
           <p>Tailored for daily commuters, office trips, and family visits: Pure fare prediction, live weather alerts, cheapest airline comparison, and pocket-saver transit tips without tourist noise.</p>
         </div>
         <div class="portal-action-row">
           <span>Open Commuter Suite</span>
-          <span class="arrow-launch">→</span>
+          <span class="arrow-launch" aria-hidden="true">→</span>
         </div>
       </div>
 
       <!-- BOX 3: SKYRELAY EXPRESS FLYER COURIER (ACTIVE / CLICKABLE) -->
-      <div id="box-parcel" class="portal-card parcel-card">
+      <div id="box-parcel" class="portal-card parcel-card" role="button" tabindex="0" aria-label="Launch SkyRelay Express Courier: search flight parcel carriers or offer spare baggage space">
         <div>
           <span class="portal-badge live" style="background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.5); color: #fbbf24;">● Ready to Launch</span>
-          <div class="portal-icon-3d">⚡</div>
+          <div class="portal-icon-3d" aria-hidden="true">⚡</div>
           <h3>SkyRelay Express Courier</h3>
           <p>Send urgent documents, medicine, or parcels in hours: Connect directly with verified flyers traveling your exact flight route, check available luggage space (1–5 kg), and chat on WhatsApp!</p>
         </div>
         <div class="portal-action-row">
           <span>Launch SkyRelay Courier</span>
-          <span class="arrow-launch" style="color: #fbbf24;">→</span>
+          <span class="arrow-launch" aria-hidden="true" style="color: #fbbf24;">→</span>
         </div>
       </div>
 
@@ -1716,10 +1748,10 @@
           <h4 style="color: #7dd3fc; margin: 0; font-size: 1.08rem;">🔐 Carrier Self-Service: Manage Your Own Listings</h4>
           <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 0;">Enter the 10-digit phone number you used when registering as a carrier. Only your own listings can be edited or cancelled.</p>
         </div>
-        <button id="btn-close-manage" type="button" style="background: transparent; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer;">✕</button>
+        <button id="btn-close-manage" type="button" aria-label="Close manage listings panel" style="background: transparent; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer;">✕</button>
       </div>
       <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
-        <input id="manage-phone-input" type="tel" maxlength="10" placeholder="Enter your 10-digit registered phone" style="flex: 1; min-width: 220px;">
+        <input id="manage-phone-input" type="tel" maxlength="10" aria-label="10-digit registered carrier phone number" placeholder="Enter your 10-digit registered phone" style="flex: 1; min-width: 220px;">
         <button id="btn-load-my-listings" type="button" class="action-btn" style="margin: 0; padding: 12px 22px; width: auto;">Load My Listings</button>
       </div>
     </div>
@@ -1753,7 +1785,7 @@
   <div class="crud-modal" role="dialog" aria-modal="true" aria-labelledby="carrier-modal-title">
     <div class="crud-modal-header">
       <h3 id="carrier-modal-title" style="color: #fbbf24; font-size: 1.25rem; margin: 0;">✏️ Update Carrier Listing</h3>
-      <button id="btn-crud-close-x" type="button" style="background: transparent; border: none; color: #94a3b8; font-size: 1.4rem; cursor: pointer;">✕</button>
+      <button id="btn-crud-close-x" type="button" aria-label="Close carrier listing modal" style="background: transparent; border: none; color: #94a3b8; font-size: 1.4rem; cursor: pointer;">✕</button>
     </div>
     <div class="crud-modal-grid">
       <label style="display:flex; flex-direction:column; gap:6px; color:#cbd5e1; font-size:0.88rem;">
@@ -1801,7 +1833,7 @@
 </div>
 
 <!-- Quick Toast Message for Coming Soon Cards -->
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
   // Dynamic API Address: uses Render/current origin in production, or FastAPI :8000 if opened via Live Server / file://
@@ -1829,13 +1861,35 @@
   }
 
   // NAVIGATION CONTROLLER
+  function setActiveTab(tabId) {
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      b.classList.remove("active");
+      b.removeAttribute("aria-current");
+    });
+    const activeTab = $(tabId);
+    if (activeTab) {
+      activeTab.classList.add("active");
+      activeTab.setAttribute("aria-current", "page");
+    }
+  }
+
+  function bindActivate(el, handler) {
+    if (!el) return;
+    el.addEventListener("click", handler);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handler();
+      }
+    });
+  }
+
   function showDashboard() {
     sessionStorage.setItem("aerox_view", "dashboard");
     $("view-dashboard").hidden = false;
     $("view-flight-suite").hidden = true;
     if ($("view-parcel")) $("view-parcel").hidden = true;
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    $("tab-home").classList.add("active");
+    setActiveTab("tab-home");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1858,8 +1912,7 @@
     // Commuter hub stays hidden in tourist mode
     $("commuter-hub").hidden = true;
 
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    $("tab-tourist").classList.add("active");
+    setActiveTab("tab-tourist");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1882,8 +1935,7 @@
     // Strictly hide tourist stays & sights in regular mode
     $("stay").hidden = true;
 
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    $("tab-regular").classList.add("active");
+    setActiveTab("tab-regular");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1894,8 +1946,7 @@
     $("view-flight-suite").hidden = true;
     $("view-parcel").hidden = false;
 
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    $("tab-parcel").classList.add("active");
+    setActiveTab("tab-parcel");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1907,13 +1958,13 @@
     else if (saved === "parcel") launchParcelPortal();
   })();
 
-  // Dashboard Box Click Handlers
-  $("box-tourist").addEventListener("click", launchTouristPortal);
-  $("box-regular").addEventListener("click", launchRegularPortal);
-  $("box-parcel").addEventListener("click", launchParcelPortal);
+  // Dashboard Box Click & Keyboard Handlers
+  bindActivate($("box-tourist"), launchTouristPortal);
+  bindActivate($("box-regular"), launchRegularPortal);
+  bindActivate($("box-parcel"), launchParcelPortal);
   $("btn-back").addEventListener("click", showDashboard);
   $("btn-back-parcel").addEventListener("click", showDashboard);
-  $("nav-brand").addEventListener("click", showDashboard);
+  bindActivate($("nav-brand"), showDashboard);
 
   $("tab-home").addEventListener("click", showDashboard);
   $("tab-tourist").addEventListener("click", launchTouristPortal);
@@ -1943,6 +1994,7 @@
   let lastCarrierViewMode = "search";
   let editingCarrierId = null;
   let managedOwnerPhone = "";
+  let lastModalTrigger = null;
 
   function escapeText(val) {
     return String(val ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -1963,6 +2015,7 @@
   }
 
   function openCarrierModal(carrier = null) {
+    lastModalTrigger = document.activeElement;
     editingCarrierId = carrier ? carrier.id : null;
     $("carrier-modal-title").textContent = carrier
       ? `✏️ Update Your Carrier Listing (#${carrier.id})`
@@ -1985,6 +2038,10 @@
   function closeCarrierModal() {
     $("carrier-crud-modal").hidden = true;
     editingCarrierId = null;
+    if (lastModalTrigger && typeof lastModalTrigger.focus === "function") {
+      lastModalTrigger.focus();
+      lastModalTrigger = null;
+    }
   }
 
   $("crud-phone").addEventListener("input", () => {
@@ -1997,6 +2054,11 @@
   $("btn-crud-cancel").addEventListener("click", closeCarrierModal);
   $("carrier-crud-modal").addEventListener("click", (e) => {
     if (e.target === $("carrier-crud-modal")) closeCarrierModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("carrier-crud-modal").hidden) {
+      closeCarrierModal();
+    }
   });
 
   async function saveCarrierModal() {
@@ -2542,7 +2604,7 @@
               regBtn.textContent = "Registering...";
 
               try {
-                // Backend API call to save Ramesh in SQLite Database
+                // Backend API call to save Ramesh in MySQL Database
                 const res = await fetch(API + "/register-carrier", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },

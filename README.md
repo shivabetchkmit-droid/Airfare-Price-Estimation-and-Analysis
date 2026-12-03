@@ -5,7 +5,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Scikit-Learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
 ![Git LFS](https://img.shields.io/badge/Git-LFS-orange?style=for-the-badge&logo=git-lfs&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 
 ---
 
@@ -26,7 +26,7 @@ Whether you are planning travel budgets or seeking urgent same-day document and 
 - **Spare Baggage Space Sharing**: Air travelers with extra luggage allowance can register to carry small packages (1 kg documents, 2 kg parcels, 5 kg bag space) along their scheduled flight.
 - **Instant Sender-Carrier Connection**: Senders can search active carriers matching their specific route and travel date, connecting directly via pre-filled WhatsApp links or phone calls.
 - **Strict Data Integrity**: Enforces strict 10-digit mobile verification on both frontend and backend.
-- **Automatic Lifecycle Cleanup**: Past and completed flight dates are automatically purged from the SQLite registry to ensure search results remain active and relevant.
+- **Automatic Lifecycle Cleanup**: Past and completed flight dates are automatically purged from the MySQL database to ensure search results remain active and relevant.
 
 ### 3. 🌦️ Live Destination Weather & Environmental Insights
 - Real-time weather data integration (temperature, conditions, humidity, and wind speed) for destination airports via Open-Meteo.
@@ -62,7 +62,7 @@ air_backend/
 │   └── model.ipynb            # Jupyter Notebook with EDA & modeling
 │
 ├── database/
-│   └── parcels.db             # SQLite store for active parcel carriers
+│   └── schema.sql             # Normalized 3NF MySQL schema (carriers, cities, carrier_listings)
 │
 ├── main.py                    # High-performance FastAPI server
 ├── requirements.txt           # Python dependencies
@@ -79,7 +79,7 @@ air_backend/
 | **Backend** | Python 3.10+, FastAPI, Uvicorn, Pydantic |
 | **Machine Learning** | Scikit-Learn, Pandas, NumPy, Joblib |
 | **Frontend** | Modern HTML5, Vanilla JavaScript, CSS3 Glassmorphism |
-| **Database** | SQLite3 with automatic schema migration |
+| **Database** | MySQL 8.0+ (`parcel_db`) — 3NF normalized schema (`carriers`, `cities`, `carrier_listings`) |
 | **External APIs** | Open-Meteo API, OpenStreetMap Overpass |
 | **Version Control** | Git, Git LFS (Large File Storage) |
 
@@ -130,8 +130,11 @@ Interactive Swagger API docs available at:
 |---|---|---|
 | `GET` | `/` | Serves the AeroX web portal |
 | `POST` | `/predict` | Predicts airfare and flight duration from flight parameters |
-| `POST` | `/register-carrier` | Registers a flight traveler as a SkyRelay parcel carrier (10-digit validation) |
-| `GET` | `/find-carriers` | Finds active parcel carriers for a specific route and date |
+| `POST` | `/register-carrier` | Registers a flight traveler as a SkyRelay parcel carrier (10-digit & date validation) |
+| `GET` | `/find-carriers` | Finds active parcel carriers for a specific route and date (`JOIN` across normalized tables) |
+| `GET` | `/my-listings` | Fetches active listings belonging to a verified 10-digit carrier phone |
+| `PUT` | `/update-carrier/{carrier_id}` | Updates an existing carrier profile/listing (owner-phone verified) |
+| `DELETE` | `/delete-carrier/{carrier_id}` | Cancels and deletes a carrier listing (owner-phone verified) |
 | `GET` | `/health` | API health check and status |
 
 ---
