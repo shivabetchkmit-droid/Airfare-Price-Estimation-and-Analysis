@@ -16,6 +16,53 @@ Whether you are planning travel budgets or seeking urgent same-day document and 
 
 ---
 
+## 🎯 Problem Identification & Objectives
+
+### Problem Statement
+1. **Unpredictable Airfare Fluctuations:** Travelers struggle to decide whether to book immediately or wait, often overpaying during peak or festival windows.
+2. **Limited City Coverage in ML Models:** Standard fare-prediction models only support a small set of metro training cities and fail for Tier-2/regional airports.
+3. **Lack of Contextual Trip Intelligence:** Fare tools rarely integrate destination weather forecasts, sightseeing routes, and airline comparisons in one place.
+4. **Slow & Expensive Urgent Inter-City Delivery:** Sending urgent documents or medicine between cities via traditional couriers often takes 1–3 days despite frequent daily flights with unused baggage space.
+
+### Objectives
+- Build a **Dual-Stage ML Pipeline** (Duration ➔ Airfare) with geospatial nearest-hub fallback supporting **22 Indian cities**.
+- Provide an interpretable **3-Signal Buy Now vs. Wait Advisor** combining 49-day ML curves, historical averages, and the Indian festival calendar.
+- Offer **role-separated portals** for Tourists, Common Passengers, Parcel Carriers, and Parcel Senders.
+- Persist carrier listings in a **normalized 3NF MySQL database** with strict validation, owner-verified CRUD, and automated pytest coverage.
+
+---
+
+## 🧠 Proposed Methodology & System Architecture
+
+```
+┌───────────────────────────────────────────────────────────────────────────┐
+│                 Frontend Portal (frontend/index.html)                     │
+│   [ Tourist Suite ]   [ Common Passenger Suite ]   [ SkyRelay Courier ]   │
+└───────────────────────────────────┬───────────────────────────────────────┘
+                                    │ REST API (JSON / Fetch)
+                                    ▼
+┌───────────────────────────────────────────────────────────────────────────┐
+│                     FastAPI Backend Server (main.py)                      │
+│   Pydantic Validation • Route Confidence • 3-Signal Trend • CRUD Auth     │
+└──────┬──────────────────────┬──────────────────────────┬──────────────────┘
+       │                      │                          │
+       ▼                      ▼                          ▼
+┌─────────────────┐  ┌──────────────────────┐   ┌───────────────────────────┐
+│   ML Engine     │  │   Support Services   │   │   MySQL 8.0 (parcel_db)   │
+│ 1. duration.pkl │  │ • route_support.py   │   │ 3NF Normalized Tables:    │
+│    (XGBoost/RF) │  │   (Haversine Hub)    │   │ • carriers (PK, UNIQUE)   │
+│ 2. model.pkl    │  │ • weather_support.py │   │ • cities (22 seeded hubs) │
+│    (Fare Pipe)  │  │ • tourism_support.py │   │ • carrier_listings (FKs,  │
+│ 3. Trend Stats  │  │ • festivals.py       │   │   CHECK, idx_route_date)  │
+└─────────────────┘  └──────────────────────┘   └───────────────────────────┘
+```
+
+1. **Dual-Stage Inference:** Inputs are validated via Pydantic (`FlightInput` / `TrendInput`) and mapped through `check_route()` (Haversine fallback if non-dataset city). Stage 1 predicts flight duration (`duration.pkl`), and Stage 2 predicts ticket price (`model.pkl`).
+2. **3-Signal Decision Fusion (`/trend`):** Evaluates 49 days of predicted prices alongside historical route averages and `festivals.py` to output `buy_now`, `wait`, `book_by`, or `no_rush`.
+3. **Transactional Carrier Registry:** Carrier registration, search, owner-verified updates, and deletes execute parameterized `INNER JOIN` queries over `carriers`, `cities`, and `carrier_listings` while auto-purging expired dates.
+
+---
+
 ## 🚀 Key Features
 
 ### 1. 🤖 ML Flight Fare Estimation Engine
@@ -64,6 +111,9 @@ air_backend/
 ├── database/
 │   └── schema.sql             # Normalized 3NF MySQL schema (carriers, cities, carrier_listings)
 │
+├── tests/
+│   └── test_api.py            # Automated pytest suite (ML, validation, errors, CRUD)
+│
 ├── main.py                    # High-performance FastAPI server
 ├── requirements.txt           # Python dependencies
 ├── .gitattributes             # Git LFS configurations for large ML models
@@ -77,9 +127,10 @@ air_backend/
 | Domain | Technologies |
 |---|---|
 | **Backend** | Python 3.10+, FastAPI, Uvicorn, Pydantic |
-| **Machine Learning** | Scikit-Learn, Pandas, NumPy, Joblib |
-| **Frontend** | Modern HTML5, Vanilla JavaScript, CSS3 Glassmorphism |
+| **Machine Learning** | Scikit-Learn, XGBoost, Pandas, NumPy, Joblib |
+| **Frontend** | Modern HTML5, Vanilla JavaScript, CSS3 Glassmorphism (ARIA & Keyboard Accessible) |
 | **Database** | MySQL 8.0+ (`parcel_db`) — 3NF normalized schema (`carriers`, `cities`, `carrier_listings`) |
+| **Testing** | Pytest, FastAPI TestClient, HTTPX |
 | **External APIs** | Open-Meteo API, OpenStreetMap Overpass |
 | **Version Control** | Git, Git LFS (Large File Storage) |
 
@@ -113,7 +164,12 @@ pip install -r requirements.txt
 
 ### 4. Launch the Server
 ```bash
-uvicorn main:app --reload
+python -m uvicorn main:app --reload
+```
+
+### 5. Run Automated Tests
+```bash
+python -m pytest -v
 ```
 
 The application will be live at:
