@@ -93,28 +93,29 @@ Whether you are planning travel budgets or seeking urgent same-day document and 
 air_backend/
 │
 ├── frontend/
-│   └── index.html             # Single-Page Web Portal (UI, CSS & JS)
+│   ├── index.html             # Web Portal HTML & CSS
+│   └── app.js                 # Frontend JavaScript logic & interactive charts
 │
-├── services/                  # Microservices & Support Modules
-│   ├── __init__.py
-│   ├── weather_support.py     # Live weather integration
-│   ├── tourism_support.py     # City landmarks & tourist hotspots
-│   ├── route_support.py       # Distance and flight routing logic
-│   └── festivals.py           # Regional festival calendar
-│
-├── ml_engine/                 # Machine Learning Models & Training
-│   ├── model.pkl              # Trained fare prediction pipeline (Git LFS)
-│   ├── duration.pkl           # Flight duration model (Git LFS)
-│   ├── Dirty_Dataset.csv      # Raw training flight dataset
-│   └── model.ipynb            # Jupyter Notebook with EDA & modeling
-│
-├── database/
-│   └── schema.sql             # Normalized 3NF MySQL schema (carriers, cities, carrier_listings)
+├── backend/
+│   ├── main.py                # High-performance FastAPI server
+│   ├── services/              # Microservices & Support Modules
+│   │   ├── __init__.py
+│   │   ├── weather_support.py # Live weather integration
+│   │   ├── tourism_support.py # City landmarks & tourist hotspots
+│   │   ├── route_support.py   # Distance and flight routing logic
+│   │   └── festivals.py       # Regional festival calendar
+│   ├── ml_engine/             # Machine Learning Models & Training
+│   │   ├── model.pkl          # Trained fare prediction pipeline (Git LFS)
+│   │   ├── duration.pkl       # Flight duration model (Git LFS)
+│   │   ├── Dirty_Dataset.csv  # Raw training flight dataset
+│   │   └── model.ipynb        # Jupyter Notebook with EDA & modeling
+│   └── database/
+│       ├── db.py              # MySQL connection, migrations & query helpers
+│       └── schema.sql         # Normalized 3NF MySQL schema (carriers, cities, carrier_listings)
 │
 ├── tests/
 │   └── test_api.py            # Automated pytest suite (ML, validation, errors, CRUD)
 │
-├── main.py                    # High-performance FastAPI server
 ├── requirements.txt           # Python dependencies
 ├── .gitattributes             # Git LFS configurations for large ML models
 └── .gitignore                 # Exclusion rules for databases and caches
@@ -164,7 +165,7 @@ pip install -r requirements.txt
 
 ### 4. Launch the Server
 ```bash
-python -m uvicorn main:app --reload
+python -m uvicorn backend.main:app --reload
 ```
 
 ### 5. Run Automated Tests

@@ -3,8 +3,16 @@ Automated API, ML Pipeline, Input Validation, Error Handling, and MySQL CRUD Tes
 Run with: python -m pytest -v
 """
 
+import os
+import sys
 from datetime import date, timedelta
 from fastapi.testclient import TestClient
+
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BACKEND_DIR = os.path.join(ROOT_DIR, "backend")
+for _p in (ROOT_DIR, BACKEND_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 import main
 
@@ -15,6 +23,11 @@ def test_home_and_health():
     home_res = client.get("/")
     assert home_res.status_code == 200
     assert 'id="main-content"' in home_res.text
+    assert 'src="app.js"' in home_res.text
+
+    js_res = client.get("/app.js")
+    assert js_res.status_code == 200
+    assert "estimate" in js_res.text
 
     health_res = client.get("/health")
     assert health_res.status_code == 200
