@@ -183,6 +183,34 @@ def test_festival_weather_and_tourism_error_handling():
     assert bad_sights.status_code == 404
 
 
+def test_tourism_and_route_sights_fallback(monkeypatch):
+    import tourism_support
+
+    tourism_support._TOURISM_CACHE.clear()
+    tourism_support._SIGHTS_CACHE.clear()
+
+    def fail_overpass(_query):
+        raise RuntimeError("Simulated Overpass outage")
+
+    monkeypatch.setattr(tourism_support, "_run", fail_overpass)
+
+    tour_res = client.get("/tourism?city=Hyderabad")
+    assert tour_res.status_code == 200
+    tour_data = tour_res.json()
+    assert tour_data["city"] == "Hyderabad"
+    assert len(tour_data["hotels"]) >= 1
+    assert len(tour_data["places"]) >= 1
+
+    sights_res = client.get("/route-sights?source=Hyderabad&destination=Delhi")
+    assert sights_res.status_code == 200
+    sights_data = sights_res.json()
+    assert sights_data["from"] == "Hyderabad"
+    assert sights_data["to"] == "Delhi"
+    assert sights_data["distance_km"] > 0
+    assert len(sights_data["cities"]) >= 1
+    assert len(sights_data["rivers"]) >= 1
+
+
 def test_skyrelay_crud_and_integrity_lifecycle():
     test_phone = "9000011111"
     other_phone = "9000022222"

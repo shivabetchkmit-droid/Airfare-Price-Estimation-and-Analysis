@@ -3758,7 +3758,7 @@
 
       const head = el("div", { class: "panel-header" }, [
         el("h2", { text: "🏨 Destination Explorer & Accommodations (" + data.city + ")" }),
-        el("span", { class: "meta-tag", text: "OpenStreetMap Engine" })
+        el("span", { class: "meta-tag", text: data.source === "curated_fallback" ? "Curated City Guide" : "OpenStreetMap Engine" })
       ]);
 
       const cols = el("div", { class: "cols2" }, [
