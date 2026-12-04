@@ -1100,40 +1100,226 @@
     margin-bottom: 12px;
   }
   .verdict-title {
-    font-size: 2.2rem;
+    font-size: 2.1rem;
     font-weight: 700;
     font-family: "Space Grotesk", sans-serif;
     color: #fff;
   }
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
     gap: 14px;
     margin: 18px 0;
   }
   .stat-card {
-    background: rgba(8, 17, 34, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .stat-card small { color: var(--text-dim); font-size: 0.78rem; text-transform: uppercase; }
-  .stat-card strong { color: #fff; font-size: 1.4rem; display: block; font-family: "Space Grotesk", sans-serif; }
-
-  /* SVG Chart Realism */
-  .chart-container {
-    background: rgba(8, 16, 30, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(8, 17, 34, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 14px;
-    padding: 16px;
+    padding: 14px 16px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .stat-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+  .stat-card.today-card {
+    border-color: rgba(56, 189, 248, 0.4);
+    background: linear-gradient(145deg, rgba(14, 34, 62, 0.8), rgba(8, 17, 34, 0.85));
+  }
+  .stat-card.surge-card {
+    border-color: rgba(244, 63, 94, 0.4);
+    background: linear-gradient(145deg, rgba(50, 18, 32, 0.55), rgba(8, 17, 34, 0.85));
+  }
+  .stat-card.best-card {
+    border-color: rgba(16, 185, 129, 0.4);
+    background: linear-gradient(145deg, rgba(10, 42, 36, 0.55), rgba(8, 17, 34, 0.85));
+  }
+  .stat-card small {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .stat-card strong {
+    color: #fff;
+    font-size: 1.42rem;
+    display: block;
+    font-family: "Space Grotesk", sans-serif;
+    line-height: 1.2;
+  }
+  .stat-sub {
+    font-size: 0.8rem;
+    margin-top: 4px;
+    display: block;
+    font-weight: 500;
+  }
+
+  /* SVG Chart Realism & Interactive Controls */
+  .chart-container {
+    background: linear-gradient(180deg, rgba(8, 16, 30, 0.88) 0%, rgba(6, 12, 24, 0.94) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 18px 18px 16px;
     margin: 18px 0;
   }
-  .chart { width: 100%; height: auto; display: block; }
-  .chart text { font: 12px "Space Grotesk", sans-serif; fill: var(--text-muted); }
-  .chart .grid { stroke: rgba(255, 255, 255, 0.1); stroke-width: 1; }
-  .chart .line { fill: none; stroke: var(--cyan); stroke-width: 3; filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.6)); }
-  .chart .now { fill: #fff; filter: drop-shadow(0 0 10px #38bdf8); }
-  .chart .best { fill: #fff; stroke: var(--emerald); stroke-width: 4; filter: drop-shadow(0 0 10px #10b981); }
+  .chart-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .chart-heading h3 {
+    font-size: 1.05rem;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+  .chart-heading p {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+  .chart-toggle {
+    display: inline-flex;
+    background: rgba(15, 28, 50, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 4px;
+  }
+  .chart-toggle-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: 600 0.8rem "Space Grotesk", sans-serif;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .chart-toggle-btn:hover { color: #fff; }
+  .chart-toggle-btn.active {
+    background: linear-gradient(135deg, #0284c7, #06b6d4);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(6, 182, 212, 0.35);
+  }
+  .chart-toggle-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    user-select: none;
+    touch-action: pan-y;
+  }
+  .chart { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart text { font: 11.5px "Space Grotesk", sans-serif; fill: var(--text-muted); }
+  .chart .grid { stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; stroke-dasharray: 3 4; }
+  .chart .axis-sub { font-size: 10px; fill: var(--text-dim); }
+  .chart .line-past {
+    fill: none;
+    stroke: rgba(148, 163, 184, 0.45);
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .chart .line {
+    fill: none;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.45));
+  }
+  .chart .guide-today { stroke: rgba(56, 189, 248, 0.7); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .chart .guide-rise { stroke: rgba(244, 63, 94, 0.65); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .chart .guide-best { stroke: rgba(16, 185, 129, 0.7); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .chart .guide-bookby { stroke: rgba(245, 158, 11, 0.7); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .chart .now { fill: #ffffff; stroke: #38bdf8; stroke-width: 3.5; filter: drop-shadow(0 0 10px #38bdf8); }
+  .chart .rise-dot { fill: #ffffff; stroke: #f43f5e; stroke-width: 3.5; filter: drop-shadow(0 0 10px #f43f5e); }
+  .chart .best { fill: #ffffff; stroke: var(--emerald); stroke-width: 3.5; filter: drop-shadow(0 0 10px #10b981); }
+  .chart .peak-dot { fill: #fb7185; stroke: #0f172a; stroke-width: 2; }
+  .chart .crosshair { stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.2; stroke-dasharray: 3 3; pointer-events: none; }
+  .chart .hover-dot { fill: #fff; stroke: #38bdf8; stroke-width: 3; pointer-events: none; filter: drop-shadow(0 0 8px rgba(56,189,248,0.8)); }
+  .chart-tooltip {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    z-index: 20;
+    pointer-events: none;
+    background: rgba(10, 20, 38, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 12px;
+    padding: 10px 13px;
+    min-width: 185px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(10px);
+    font-size: 0.82rem;
+    transition: opacity 0.12s ease;
+  }
+  .chart-tooltip[hidden] { display: none; }
+  .tt-date { font-weight: 700; color: #fff; font-family: "Space Grotesk", sans-serif; margin-bottom: 2px; }
+  .tt-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .tt-tag.today { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+  .tt-tag.rise { background: rgba(244, 63, 94, 0.2); color: #fb7185; }
+  .tt-tag.best { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+  .tt-tag.past { background: rgba(148, 163, 184, 0.18); color: #94a3b8; }
+  .tt-tag.future { background: rgba(6, 182, 212, 0.18); color: #22d3ee; }
+  .tt-price { font-size: 1.2rem; font-weight: 800; color: #fff; font-family: "Space Grotesk", sans-serif; }
+  .tt-delta { font-size: 0.78rem; font-weight: 600; margin-top: 2px; }
+  .tt-days { font-size: 0.75rem; color: var(--text-dim); margin-top: 3px; }
+
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .legend-dot.today { background: #fff; border: 2.5px solid #38bdf8; box-shadow: 0 0 6px #38bdf8; }
+  .legend-dot.rise { background: #fff; border: 2.5px solid #f43f5e; box-shadow: 0 0 6px #f43f5e; }
+  .legend-dot.best { background: #fff; border: 2.5px solid #10b981; box-shadow: 0 0 6px #10b981; }
+  .legend-dot.bookby { background: #f59e0b; }
+  .legend-line-past {
+    width: 18px;
+    height: 0;
+    border-top: 2px dashed rgba(148, 163, 184, 0.65);
+    display: inline-block;
+  }
+  .chart-guide-note {
+    margin-top: 8px;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
 
   .signals-container { margin-top: 18px; }
   .signal-item {
@@ -2905,18 +3091,27 @@
       const data = await res.json();
       if (run !== trendRun) return;
 
-      const shortDate = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+      const shortDate = (iso) => {
+        if (!iso) return "";
+        return new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+      };
+      const fullDate = (iso) => {
+        if (!iso) return "";
+        return new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+      };
+      const rupee = (v) => "₹" + Math.round(v).toLocaleString("en-IN");
+
       const verdicts = {
-        wait:    { title: "Wait to Book", badge: "Medium", tag: "Potential Price Drop Expected" },
+        wait:    { title: "Wait to Book", badge: "Medium", tag: "Lower Fare Expected Later" },
         buy_now: { title: "Buy Now",      badge: "High",   tag: "Fares Projected to Surge Soon" },
-        book_by: { title: "Book by " + (data.book_by ? shortDate(data.book_by) : ""), badge: "High", tag: "Fares Stable Until Target Date" },
+        book_by: { title: "Book by " + shortDate(data.book_by), badge: "High", tag: "Fares Steady Until Target Date" },
         no_rush: { title: "No Rush",      badge: "High",   tag: "Fares Projected Steady" },
       };
       const v = verdicts[data.advice] || verdicts.buy_now;
 
       const head = el("div", { class: "panel-header" }, [
-        el("h2", { text: "📈 49-Day Price Trend & Advisory" }),
-        el("span", { class: "meta-tag", text: "3-Signal AI Engine" })
+        el("h2", { text: "📈 Price Forecast & When Prices Rise" }),
+        el("span", { class: "meta-tag", text: "Flight on " + shortDate(data.travel_date) })
       ]);
 
       const verdict = el("div", { class: "verdict-box" }, [
@@ -2924,27 +3119,153 @@
         el("span", { class: "confidence-badge " + v.badge, text: v.tag }),
       ]);
 
-      const stats = el("div", { class: "stats-grid" },
-        data.facts.map((f) => {
-          const delta = f.change === null ? "Baseline" : (f.change > 0 ? "+" + f.change + "% rise" : f.change + "% drop");
-          return el("div", { class: "stat-card" }, [
-            el("small", { text: f.label }),
-            el("strong", { text: "₹" + Math.round(f.price).toLocaleString("en-IN") }),
-            el("span", { style: "font-size: 0.8rem; color: " + (f.change > 0 ? "var(--rose)" : "var(--emerald)"), text: delta }),
-          ]);
-        })
-      );
-
-      const chart = el("div", { class: "chart-container" }, [
-        trendChart(data, body.days_left),
-        el("p", { class: "ticket-note", style: "margin-top: 8px;", text: "White point indicates chosen date. Green marker identifies optimal predicted day." })
-      ]);
-
+      const stats = buildTrendStats(data, body.days_left, shortDate, rupee);
+      const chart = buildTrendChartCard(data, body.days_left, run, shortDate, fullDate, rupee);
       const signals = signalsBlock(data.signals);
 
       box.replaceChildren(head, verdict, el("p", { class: "ticket-note", text: data.message }), stats, chart, signals);
       box.hidden = false;
     } catch (e) { /* ignore */ }
+  }
+
+  function buildTrendStats(data, currentDays, shortDate, rupee) {
+    const cards = [];
+    const todayDateStr = data.prediction_date ? shortDate(data.prediction_date) : "Today";
+    cards.push(el("div", { class: "stat-card today-card" }, [
+      el("small", { text: "📍 Predicting Today (" + todayDateStr + ")" }),
+      el("strong", { text: rupee(data.current_price) }),
+      el("span", { class: "stat-sub", style: "color: var(--primary-glow);", text: currentDays + " day" + (currentDays === 1 ? "" : "s") + " before flight" }),
+    ]));
+
+    if (data.rise_days_left && data.rise_price) {
+      const riseDateStr = data.rise_date ? shortDate(data.rise_date) : ("in " + data.rise_in_days + "d");
+      cards.push(el("div", { class: "stat-card surge-card" }, [
+        el("small", { text: "📈 Price Jumps On (" + riseDateStr + ")" }),
+        el("strong", { text: rupee(data.rise_price) }),
+        el("span", { class: "stat-sub", style: "color: #fb7185;", text: "+" + data.rise_percent + "% rise • in " + data.rise_in_days + " day" + (data.rise_in_days === 1 ? "" : "s") }),
+      ]));
+    } else if (data.best_days_left && data.best_price) {
+      const bestDateStr = data.best_date ? shortDate(data.best_date) : (data.best_days_left + "d left");
+      const savePct = Math.round((data.current_price - data.best_price) / data.current_price * 100);
+      cards.push(el("div", { class: "stat-card best-card" }, [
+        el("small", { text: "✨ Best Day to Book (" + bestDateStr + ")" }),
+        el("strong", { text: rupee(data.best_price) }),
+        el("span", { class: "stat-sub", style: "color: var(--emerald);", text: savePct + "% cheaper than today" }),
+      ]));
+    } else {
+      cards.push(el("div", { class: "stat-card best-card" }, [
+        el("small", { text: "🛡️ Upcoming Outlook" }),
+        el("strong", { text: "Steady Fares" }),
+        el("span", { class: "stat-sub", style: "color: var(--emerald);", text: "No 10%+ spike expected" }),
+      ]));
+    }
+
+    if (data.book_by) {
+      cards.push(el("div", { class: "stat-card" }, [
+        el("small", { text: "⏰ Safe Book-By Date" }),
+        el("strong", { text: shortDate(data.book_by) }),
+        el("span", { class: "stat-sub", style: "color: var(--gold);", text: "Last safe day before hike" }),
+      ]));
+    } else if (data.best_days_left && data.best_date) {
+      const waitDays = Math.max(currentDays - data.best_days_left, 0);
+      cards.push(el("div", { class: "stat-card" }, [
+        el("small", { text: "⏳ Suggested Wait" }),
+        el("strong", { text: waitDays + " day" + (waitDays === 1 ? "" : "s") }),
+        el("span", { class: "stat-sub", style: "color: var(--emerald);", text: "Target date: " + shortDate(data.best_date) }),
+      ]));
+    } else {
+      const fact7 = (data.facts || []).find((f) => f.label === "In 7 days");
+      if (fact7) {
+        const deltaText = fact7.change > 0 ? "+" + fact7.change + "% vs today" : (fact7.change < 0 ? fact7.change + "% vs today" : "Same as today");
+        cards.push(el("div", { class: "stat-card" }, [
+          el("small", { text: "📅 In 7 Days" }),
+          el("strong", { text: rupee(fact7.price) }),
+          el("span", { class: "stat-sub", style: "color: " + (fact7.change > 0 ? "#fb7185" : "var(--emerald)") + ";", text: deltaText }),
+        ]));
+      } else {
+        cards.push(el("div", { class: "stat-card" }, [
+          el("small", { text: "✈ Travel Date" }),
+          el("strong", { text: shortDate(data.travel_date) }),
+          el("span", { class: "stat-sub", style: "color: var(--text-muted);", text: "Scheduled departure" }),
+        ]));
+      }
+    }
+
+    if (data.peak_price != null && data.peak_days_left != null) {
+      const peakPct = data.peak_percent || 0;
+      const peakColor = peakPct >= 10 ? "#fb7185" : "var(--text-muted)";
+      cards.push(el("div", { class: "stat-card" }, [
+        el("small", { text: "🔥 Peak Fare (" + shortDate(data.peak_date) + ")" }),
+        el("strong", { text: rupee(data.peak_price) }),
+        el("span", { class: "stat-sub", style: "color: " + peakColor + ";", text: (peakPct >= 0 ? "+" + peakPct : peakPct) + "% vs today (" + data.peak_days_left + "d left)" }),
+      ]));
+    }
+
+    return el("div", { class: "stats-grid" }, cards);
+  }
+
+  function buildTrendChartCard(data, currentDays, run, shortDate, fullDate, rupee) {
+    const canZoomUpcoming = currentDays >= 3;
+    let activeMode = canZoomUpcoming ? "upcoming" : "full";
+
+    const titleEl = el("h3", { text: "Booking Price Timeline" });
+    const subEl = el("p");
+    const btnUpcoming = el("button", {
+      type: "button",
+      class: "chart-toggle-btn" + (activeMode === "upcoming" ? " active" : ""),
+      text: "Today → Flight (" + currentDays + "d)",
+    });
+    if (!canZoomUpcoming) {
+      btnUpcoming.disabled = true;
+      btnUpcoming.title = "Flight is less than 3 days away; showing full 49-day curve.";
+    }
+    const btnFull = el("button", {
+      type: "button",
+      class: "chart-toggle-btn" + (activeMode === "full" ? " active" : ""),
+      text: "Full 49-Day Curve",
+    });
+
+    const toggleWrap = el("div", { class: "chart-toggle", role: "group", "aria-label": "Chart time range" }, [btnUpcoming, btnFull]);
+    const toolbar = el("div", { class: "chart-toolbar" }, [
+      el("div", { class: "chart-heading" }, [titleEl, subEl]),
+      toggleWrap,
+    ]);
+
+    const chartWrap = el("div", { class: "chart-wrap" });
+
+    const legend = el("div", { class: "chart-legend" }, [
+      el("span", { class: "legend-item" }, [el("span", { class: "legend-dot today" }), el("span", { text: "Today (Predicting Now)" })]),
+      ...(data.rise_days_left ? [el("span", { class: "legend-item" }, [el("span", { class: "legend-dot rise" }), el("span", { text: "Price Surge Starts" })])] : []),
+      ...(data.best_days_left ? [el("span", { class: "legend-item" }, [el("span", { class: "legend-dot best" }), el("span", { text: "Cheapest Predicted Day" })])] : []),
+      ...(data.book_by ? [el("span", { class: "legend-item" }, [el("span", { class: "legend-dot bookby" }), el("span", { text: "Book-By Deadline" })])] : []),
+      el("span", { class: "legend-item", id: "legend-past-" + run }, [el("span", { class: "legend-line-past" }), el("span", { text: "Past Booking Days (Already Passed)" })]),
+    ]);
+
+    const guideNote = el("p", {
+      class: "chart-guide-note",
+      text: "Hover or tap any day on the graph to see the exact date, ticket price, and % change vs today.",
+    });
+
+    function renderMode(mode) {
+      activeMode = mode;
+      btnUpcoming.classList.toggle("active", mode === "upcoming");
+      btnFull.classList.toggle("active", mode === "full");
+      const pastLegend = legend.querySelector("#legend-past-" + run);
+      if (pastLegend) pastLegend.style.display = mode === "full" ? "inline-flex" : "none";
+
+      if (mode === "upcoming") {
+        subEl.textContent = "Actionable booking window from Today (" + shortDate(data.prediction_date) + ") to Flight Eve • Departure on " + shortDate(data.travel_date);
+      } else {
+        subEl.textContent = "Complete 49-day fare curve: dimmed dashed line shows days before today; glowing curve shows upcoming days until " + shortDate(data.travel_date);
+      }
+      renderInteractiveChart(chartWrap, data, currentDays, mode, run, shortDate, fullDate, rupee);
+    }
+
+    btnUpcoming.addEventListener("click", () => { if (canZoomUpcoming && activeMode !== "upcoming") renderMode("upcoming"); });
+    btnFull.addEventListener("click", () => { if (activeMode !== "full") renderMode("full"); });
+
+    renderMode(activeMode);
+    return el("div", { class: "chart-container" }, [toolbar, chartWrap, legend, guideNote]);
   }
 
   function signalsBlock(signals) {
@@ -2970,42 +3291,399 @@
     return n;
   }
 
-  function trendChart(data, currentDays) {
-    const W = 680, H = 220, L = 70, R = 16, T = 16, B = 30;
-    const trend = data.trend;
-    const prices = trend.map((p) => p.price);
-    const min = Math.min(...prices), max = Math.max(...prices);
-    const span = (max - min) || 1;
-    const x = (d) => L + ((49 - d) / 48) * (W - L - R);
-    const y = (v) => T + (1 - (v - min) / span) * (H - T - B);
-    const rupee = (v) => "₹" + Math.round(v).toLocaleString("en-IN");
+  function nicePriceTicks(rawMin, rawMax, count = 4) {
+    const rawSpan = Math.max(rawMax - rawMin, 200);
+    const approxStep = rawSpan / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(approxStep)));
+    const norm = approxStep / mag;
+    let niceStep = mag;
+    if (norm > 5) niceStep = 10 * mag;
+    else if (norm > 2.5) niceStep = 5 * mag;
+    else if (norm > 1.5) niceStep = 2 * mag;
+    niceStep = Math.max(niceStep, 100);
+
+    const minTick = Math.max(0, Math.floor((rawMin - rawSpan * 0.1) / niceStep) * niceStep);
+    const maxTick = Math.ceil((rawMax + rawSpan * 0.14) / niceStep) * niceStep;
+    const ticks = [];
+    for (let v = minTick; v <= maxTick + niceStep * 0.01; v += niceStep) {
+      ticks.push(Math.round(v));
+    }
+    return { ticks, minVal: minTick, maxVal: Math.max(maxTick, minTick + niceStep) };
+  }
+
+  function renderInteractiveChart(wrap, data, currentDays, mode, run, shortDate, fullDate, rupee) {
+    const W = 760, H = 295, L = 68, R = 28, T = 48, B = 50;
+    const allTrend = data.trend.map((p) => {
+      if (p.date) return p;
+      const dObj = new Date(data.travel_date + "T00:00:00");
+      dObj.setDate(dObj.getDate() - p.days_left);
+      return { ...p, date: dObj.toISOString().slice(0, 10), is_past: p.days_left > currentDays };
+    });
+
+    const visible = mode === "upcoming"
+      ? allTrend.filter((p) => p.days_left <= currentDays)
+      : allTrend;
+
+    if (!visible.length) return;
+
+    const maxD = visible[0].days_left;
+    const minD = visible[visible.length - 1].days_left;
+    const dSpan = (maxD - minD) || 1;
+    const prices = visible.map((p) => p.price);
+    const { ticks, minVal, maxVal } = nicePriceTicks(Math.min(...prices), Math.max(...prices), 4);
+    const pSpan = (maxVal - minVal) || 1;
+
+    const x = (d) => L + ((maxD - d) / dSpan) * (W - L - R);
+    const y = (v) => T + (1 - (v - minVal) / pSpan) * (H - T - B);
     const label = (text, attrs) => { const t = svgEl("text", attrs); t.textContent = text; return t; };
 
     const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "chart" });
-    [min, max].forEach((v) => {
-      svg.appendChild(svgEl("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }));
-      svg.appendChild(label(rupee(v), { x: L - 8, y: y(v) + 4, "text-anchor": "end" }));
+
+    // Gradient definitions for realistic price-heat transition
+    const defs = svgEl("defs", {});
+    const lineGradId = "lineGrad_" + run + "_" + mode;
+    const areaGradId = "areaGrad_" + run + "_" + mode;
+
+    const upcomingPoints = visible.filter((p) => p.days_left <= currentDays);
+    const upStartX = upcomingPoints.length ? x(upcomingPoints[0].days_left) : L;
+    const upEndX = upcomingPoints.length ? x(upcomingPoints[upcomingPoints.length - 1].days_left) : (W - R);
+    const upSpanX = Math.max(upEndX - upStartX, 1);
+
+    const lineGrad = svgEl("linearGradient", {
+      id: lineGradId,
+      gradientUnits: "userSpaceOnUse",
+      x1: upStartX, y1: 0, x2: upEndX, y2: 0,
+    });
+    if (data.rise_days_left && data.rise_days_left <= maxD && data.rise_days_left >= minD) {
+      const surgePos = Math.min(Math.max((x(data.rise_days_left) - upStartX) / upSpanX, 0.02), 0.98);
+      const safeStop = Math.max(surgePos - 0.04, 0).toFixed(3);
+      const riseStop = surgePos.toFixed(3);
+      lineGrad.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#38bdf8" }));
+      lineGrad.appendChild(svgEl("stop", { offset: safeStop, "stop-color": "#06b6d4" }));
+      lineGrad.appendChild(svgEl("stop", { offset: riseStop, "stop-color": "#f59e0b" }));
+      lineGrad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#f43f5e" }));
+    } else if (data.advice === "wait") {
+      lineGrad.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#38bdf8" }));
+      lineGrad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#10b981" }));
+    } else {
+      lineGrad.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#38bdf8" }));
+      lineGrad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#06b6d4" }));
+    }
+    defs.appendChild(lineGrad);
+
+    const areaGrad = svgEl("linearGradient", { id: areaGradId, x1: "0", y1: "0", x2: "0", y2: "1" });
+    areaGrad.appendChild(svgEl("stop", { offset: "0%", "stop-color": data.rise_days_left ? "#38bdf8" : "#06b6d4", "stop-opacity": "0.24" }));
+    areaGrad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#06b6d4", "stop-opacity": "0.01" }));
+    defs.appendChild(areaGrad);
+    svg.appendChild(defs);
+
+    // Past window background shading (in full mode)
+    if (mode === "full" && maxD > currentDays) {
+      const todayX = x(currentDays);
+      svg.appendChild(svgEl("rect", {
+        x: L, y: T, width: Math.max(todayX - L, 0), height: H - T - B,
+        fill: "rgba(148, 163, 184, 0.05)", rx: 4,
+      }));
+      if (todayX - L > 95) {
+        svg.appendChild(label("PASSED WINDOW", {
+          x: L + 10, y: T + 16,
+          fill: "rgba(148, 163, 184, 0.55)",
+          style: "font-size: 9.5px; letter-spacing: 0.7px; font-weight: 700;",
+        }));
+      }
+    }
+
+    // Price surge danger zone shading
+    if (data.rise_days_left && data.rise_days_left <= maxD && data.rise_days_left >= minD) {
+      const rx = x(data.rise_days_left);
+      const rw = Math.max((W - R) - rx, 0);
+      if (rw > 4) {
+        svg.appendChild(svgEl("rect", {
+          x: rx, y: T, width: rw, height: H - T - B,
+          fill: "rgba(244, 63, 94, 0.085)", rx: 4,
+        }));
+        if (rw > 85) {
+          svg.appendChild(label("HIGHER FARE ZONE", {
+            x: W - R - 8, y: T + 16, "text-anchor": "end",
+            fill: "rgba(251, 113, 133, 0.78)",
+            style: "font-size: 9.5px; letter-spacing: 0.7px; font-weight: 700;",
+          }));
+        }
+      }
+    }
+
+    // Horizontal Y-axis gridlines & ₹ ticks
+    ticks.forEach((v) => {
+      const yy = y(v);
+      svg.appendChild(svgEl("line", { class: "grid", x1: L, x2: W - R, y1: yy, y2: yy }));
+      svg.appendChild(label(rupee(v), { x: L - 10, y: yy + 4, "text-anchor": "end" }));
     });
 
-    svg.appendChild(svgEl("polyline", {
-      class: "line",
-      points: trend.map((p) => x(p.days_left) + "," + y(p.price)).join(" "),
-    }));
-
-    svg.appendChild(label("49d left", { x: L, y: H - 6, "text-anchor": "start" }));
-    svg.appendChild(label("1d left", { x: W - R, y: H - 6, "text-anchor": "end" }));
-    [35, 21, 14].forEach((d) => svg.appendChild(label(d + "d", { x: x(d), y: H - 6, "text-anchor": "middle" })));
-
-    // Highlight Selected Day
-    const nowPrice = (trend.find((p) => p.days_left === currentDays) || {}).price;
-    if (nowPrice !== undefined) {
-      svg.appendChild(svgEl("circle", { class: "now", cx: x(currentDays), cy: y(nowPrice), r: 6 }));
+    // Area fill under upcoming curve
+    if (upcomingPoints.length >= 2) {
+      const baseLineY = H - B;
+      const areaPts = [
+        x(upcomingPoints[0].days_left) + "," + baseLineY,
+        ...upcomingPoints.map((p) => x(p.days_left) + "," + y(p.price)),
+        x(upcomingPoints[upcomingPoints.length - 1].days_left) + "," + baseLineY,
+      ].join(" ");
+      svg.appendChild(svgEl("polygon", { points: areaPts, fill: "url(#" + areaGradId + ")" }));
     }
-    // Highlight Best Drop Day
-    if (data.best_days_left && data.best_price) {
-      svg.appendChild(svgEl("circle", { class: "best", cx: x(data.best_days_left), cy: y(data.best_price), r: 7 }));
+
+    // Past dashed line (in full mode)
+    const pastPoints = visible.filter((p) => p.days_left >= currentDays);
+    if (mode === "full" && pastPoints.length >= 2) {
+      svg.appendChild(svgEl("polyline", {
+        class: "line-past",
+        points: pastPoints.map((p) => x(p.days_left) + "," + y(p.price)).join(" "),
+      }));
     }
-    return svg;
+
+    // Upcoming glowing price curve
+    if (upcomingPoints.length >= 2) {
+      svg.appendChild(svgEl("polyline", {
+        class: "line",
+        stroke: "url(#" + lineGradId + ")",
+        points: upcomingPoints.map((p) => x(p.days_left) + "," + y(p.price)).join(" "),
+      }));
+    }
+
+    // Helper for crisp non-overlapping top callout pills
+    const placedCallouts = [];
+    function drawCallout(cx, guideClass, pillText, strokeCol, fillCol, textCol) {
+      svg.appendChild(svgEl("line", { class: guideClass, x1: cx, x2: cx, y1: T - 6, y2: H - B }));
+      const estW = Math.max(pillText.length * 6.5 + 16, 74);
+      const px = Math.min(Math.max(cx, L + estW / 2), W - R - estW / 2);
+      // Stagger vertically into row 0 (y=6) or row 1 (y=26) if close to an existing pill
+      let row = 0;
+      for (const prev of placedCallouts) {
+        if (prev.row === row && Math.abs(prev.px - px) < (prev.w + estW) / 2 + 8) {
+          row = 1;
+        }
+      }
+      placedCallouts.push({ px, w: estW, row });
+      const py = row === 0 ? 6 : 26;
+      svg.appendChild(svgEl("rect", {
+        x: px - estW / 2, y: py, width: estW, height: 18, rx: 9,
+        fill: fillCol, stroke: strokeCol, "stroke-width": 1,
+      }));
+      svg.appendChild(label(pillText, {
+        x: px, y: py + 12.5, "text-anchor": "middle",
+        fill: textCol, style: "font-size: 10px; font-weight: 700;",
+      }));
+    }
+
+    // Milestone guides & dots
+    const nowPoint = visible.find((p) => p.days_left === currentDays);
+    if (nowPoint) {
+      drawCallout(
+        x(currentDays),
+        "guide-today",
+        "Today • " + rupee(nowPoint.price),
+        "rgba(56, 189, 248, 0.7)",
+        "rgba(12, 34, 64, 0.95)",
+        "#7dd3fc"
+      );
+    }
+
+    if (data.book_by) {
+      const bookByDate = data.book_by;
+      const bbPoint = visible.find((p) => p.date === bookByDate);
+      if (bbPoint && bbPoint.days_left !== currentDays && bbPoint.days_left !== data.rise_days_left) {
+        drawCallout(
+          x(bbPoint.days_left),
+          "guide-bookby",
+          "Book by " + shortDate(bookByDate),
+          "rgba(245, 158, 11, 0.7)",
+          "rgba(46, 30, 10, 0.92)",
+          "#fcd34d"
+        );
+      }
+    }
+
+    if (data.rise_days_left && data.rise_price && data.rise_days_left <= maxD && data.rise_days_left >= minD) {
+      const rDate = data.rise_date ? shortDate(data.rise_date) : (data.rise_days_left + "d");
+      drawCallout(
+        x(data.rise_days_left),
+        "guide-rise",
+        "Rises +" + data.rise_percent + "% • " + rDate,
+        "rgba(244, 63, 94, 0.75)",
+        "rgba(56, 14, 28, 0.95)",
+        "#fda4af"
+      );
+    }
+
+    if (data.best_days_left && data.best_price && data.best_days_left <= maxD && data.best_days_left >= minD) {
+      const bDate = data.best_date ? shortDate(data.best_date) : (data.best_days_left + "d");
+      drawCallout(
+        x(data.best_days_left),
+        "guide-best",
+        "Best • " + bDate + " (" + rupee(data.best_price) + ")",
+        "rgba(16, 185, 129, 0.75)",
+        "rgba(8, 42, 34, 0.95)",
+        "#6ee7b7"
+      );
+    }
+
+    // Draw milestone circles on top of lines
+    if (data.peak_days_left && data.peak_price != null && data.peak_days_left <= maxD && data.peak_days_left >= minD) {
+      const isDistinctPeak = data.peak_days_left !== currentDays
+        && data.peak_days_left !== data.rise_days_left
+        && data.peak_price > data.current_price * 1.12;
+      if (isDistinctPeak) {
+        svg.appendChild(svgEl("circle", {
+          class: "peak-dot",
+          cx: x(data.peak_days_left),
+          cy: y(data.peak_price),
+          r: 4.5,
+        }));
+      }
+    }
+
+    if (data.rise_days_left && data.rise_price && data.rise_days_left <= maxD && data.rise_days_left >= minD) {
+      svg.appendChild(svgEl("circle", {
+        class: "rise-dot",
+        cx: x(data.rise_days_left),
+        cy: y(data.rise_price),
+        r: 6,
+      }));
+    }
+
+    if (data.best_days_left && data.best_price && data.best_days_left <= maxD && data.best_days_left >= minD) {
+      svg.appendChild(svgEl("circle", {
+        class: "best",
+        cx: x(data.best_days_left),
+        cy: y(data.best_price),
+        r: 6.5,
+      }));
+    }
+
+    if (nowPoint) {
+      svg.appendChild(svgEl("circle", {
+        class: "now",
+        cx: x(currentDays),
+        cy: y(nowPoint.price),
+        r: 6.5,
+      }));
+    }
+
+    // X-axis date + days-left ticks (prioritize key dates, then fill spacing without overlap)
+    const tickStep = Math.max(1, Math.round(visible.length / 5));
+    const priorityDays = [maxD, minD];
+    if (mode === "full" && currentDays !== maxD && currentDays !== minD) priorityDays.push(currentDays);
+    if (data.rise_days_left && data.rise_days_left <= maxD && data.rise_days_left >= minD) priorityDays.push(data.rise_days_left);
+
+    const candidateDays = [...priorityDays];
+    for (let i = 0; i < visible.length; i += tickStep) {
+      const d = visible[i].days_left;
+      if (!candidateDays.includes(d)) candidateDays.push(d);
+    }
+
+    const chosenTicks = [];
+    candidateDays.forEach((d) => {
+      const px = x(d);
+      const isMandatory = d === maxD || d === minD;
+      const minGap = isMandatory ? 52 : 78;
+      if (chosenTicks.some((t) => Math.abs(t.px - px) < minGap)) return;
+      chosenTicks.push({ d, px });
+    });
+
+    chosenTicks.sort((a, b) => b.d - a.d).forEach(({ d, px }) => {
+      const pt = visible.find((p) => p.days_left === d);
+      if (!pt) return;
+      const anchor = px <= L + 18 ? "start" : (px >= W - R - 18 ? "end" : "middle");
+      const dateLbl = d === currentDays ? "Today (" + shortDate(pt.date) + ")" : shortDate(pt.date);
+      svg.appendChild(label(dateLbl, {
+        x: px, y: H - 22, "text-anchor": anchor,
+        fill: d === currentDays ? "#7dd3fc" : "#cbd5e1",
+        style: "font-size: 11px; font-weight: " + (d === currentDays ? "700" : "600") + ";",
+      }));
+      svg.appendChild(label(d + "d left", {
+        x: px, y: H - 8, "text-anchor": anchor, class: "axis-sub",
+      }));
+    });
+
+    // Interactive crosshair + hover dot + transparent hit area
+    const crosshair = svgEl("line", { class: "crosshair", x1: 0, x2: 0, y1: T, y2: H - B, visibility: "hidden" });
+    const hoverDot = svgEl("circle", { class: "hover-dot", cx: 0, cy: 0, r: 5.5, visibility: "hidden" });
+    svg.appendChild(crosshair);
+    svg.appendChild(hoverDot);
+
+    const hitArea = svgEl("rect", {
+      x: L, y: T, width: W - L - R, height: H - T - B,
+      fill: "transparent", style: "cursor: crosshair;",
+    });
+    svg.appendChild(hitArea);
+
+    const tooltip = el("div", { class: "chart-tooltip", hidden: "" });
+    wrap.replaceChildren(svg, tooltip);
+
+    function showAtClientX(clientX) {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      const svgX = ((clientX - rect.left) / rect.width) * W;
+      let nearest = visible[0];
+      let bestDist = Infinity;
+      for (const p of visible) {
+        const dist = Math.abs(x(p.days_left) - svgX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearest = p;
+        }
+      }
+      const nx = x(nearest.days_left);
+      const ny = y(nearest.price);
+      crosshair.setAttribute("x1", nx);
+      crosshair.setAttribute("x2", nx);
+      crosshair.setAttribute("visibility", "visible");
+      hoverDot.setAttribute("cx", nx);
+      hoverDot.setAttribute("cy", ny);
+      hoverDot.setAttribute("visibility", "visible");
+
+      let tagCls = "future", tagText = "Upcoming Booking";
+      if (nearest.days_left === currentDays) { tagCls = "today"; tagText = "📍 Predicting Today"; }
+      else if (nearest.days_left === data.rise_days_left) { tagCls = "rise"; tagText = "📈 Price Surge Point"; }
+      else if (nearest.days_left === data.best_days_left) { tagCls = "best"; tagText = "✨ Optimal Buy Day"; }
+      else if (nearest.is_past) { tagCls = "past"; tagText = "⏪ Past Window"; }
+
+      const diff = nearest.price - data.current_price;
+      const diffPct = data.current_price > 0 ? Math.round((diff / data.current_price) * 100) : 0;
+      let deltaStr = "Today's baseline fare";
+      let deltaCol = "#7dd3fc";
+      if (nearest.days_left !== currentDays) {
+        const sign = diff >= 0 ? "+" : "-";
+        deltaStr = sign + rupee(Math.abs(diff)) + " (" + (diffPct >= 0 ? "+" : "") + diffPct + "% vs today)";
+        deltaCol = diff > 0 ? "#fb7185" : (diff < 0 ? "#34d399" : "#94a3b8");
+      }
+
+      tooltip.replaceChildren(
+        el("div", { class: "tt-date", text: fullDate(nearest.date) }),
+        el("span", { class: "tt-tag " + tagCls, text: tagText }),
+        el("div", { class: "tt-price", text: rupee(nearest.price) }),
+        el("div", { class: "tt-delta", style: "color: " + deltaCol + ";", text: deltaStr }),
+        el("div", { class: "tt-days", text: nearest.days_left + " day" + (nearest.days_left === 1 ? "" : "s") + " before flight" })
+      );
+      tooltip.hidden = false;
+
+      const wrapWidth = wrap.clientWidth || rect.width;
+      const pctX = nx / W;
+      const ttW = tooltip.offsetWidth || 195;
+      const leftPx = pctX > 0.62 ? (pctX * wrapWidth - ttW - 14) : (pctX * wrapWidth + 14);
+      tooltip.style.left = Math.max(8, Math.min(wrapWidth - ttW - 8, leftPx)) + "px";
+      tooltip.style.top = Math.max(8, Math.min((ny / H) * wrap.clientHeight - 40, wrap.clientHeight - 115)) + "px";
+    }
+
+    function hideTooltip() {
+      crosshair.setAttribute("visibility", "hidden");
+      hoverDot.setAttribute("visibility", "hidden");
+      tooltip.hidden = true;
+    }
+
+    hitArea.addEventListener("mousemove", (e) => showAtClientX(e.clientX));
+    hitArea.addEventListener("mouseleave", hideTooltip);
+    hitArea.addEventListener("touchstart", (e) => { if (e.touches[0]) showAtClientX(e.touches[0].clientX); }, { passive: true });
+    hitArea.addEventListener("touchmove", (e) => { if (e.touches[0]) showAtClientX(e.touches[0].clientX); }, { passive: true });
+    hitArea.addEventListener("touchend", hideTooltip);
   }
 
   // 3D Airline Fare Comparison

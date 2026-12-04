@@ -528,24 +528,54 @@ def price_trend(trend_data: TrendInput):
         view, change, festival, travel_date, today, trend_data.days_left
     )
 
+    current_price = view["current_price"]
+    upcoming = [p for p in trend if p["days_left"] <= trend_data.days_left]
+    peak = max(upcoming, key=lambda p: p["price"]) if upcoming else None
+    peak_days_left = peak["days_left"] if peak else None
+    peak_price = peak["price"] if peak else None
+    peak_percent = (
+        round((peak_price - current_price) / current_price * 100)
+        if peak_price is not None and current_price > 0
+        else None
+    )
+
+    enriched_trend = [
+        {
+            "days_left": p["days_left"],
+            "price": p["price"],
+            "date": (travel_date - timedelta(days=p["days_left"])).isoformat(),
+            "is_past": p["days_left"] > trend_data.days_left,
+            "change_percent": round((p["price"] - current_price) / current_price * 100) if current_price > 0 else 0,
+        }
+        for p in trend
+    ]
+
     return {
         "advice": advice,
         "message": message,
         "signals": signals,
         "flight": flight,
+        "prediction_date": today.isoformat(),
         "travel_date": travel_date.isoformat(),
         "book_by": book_by.isoformat() if book_by else None,
-        "current_price": view["current_price"],
+        "current_price": current_price,
         "facts": key_numbers(trend, trend_data.days_left),
-        "trend": trend,
+        "trend": enriched_trend,
         # green ring on the chart: only when the advice is "wait"
         "best_days_left": drop["days_left"] if (advice == "wait" and drop) else None,
         "best_price": drop["price"] if (advice == "wait" and drop) else None,
+        "best_date": (travel_date - timedelta(days=drop["days_left"])).isoformat() if (advice == "wait" and drop) else None,
         # amber ring on the chart: where the price is expected to jump
         "rise_days_left": rise["days_left"] if rise else None,
         "rise_price": rise["price"] if rise else None,
+        "rise_date": (travel_date - timedelta(days=rise["days_left"])).isoformat() if rise else None,
         "rise_percent": rise["rise_percent"] if rise else None,
         "rise_in_days": rise["in_days"] if rise else None,
+        # highest expected fare between today and departure
+        "peak_days_left": peak_days_left,
+        "peak_price": peak_price,
+        "peak_date": (travel_date - timedelta(days=peak_days_left)).isoformat() if peak_days_left is not None else None,
+        "peak_percent": peak_percent,
     }
 
 

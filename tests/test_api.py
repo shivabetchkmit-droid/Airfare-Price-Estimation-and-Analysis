@@ -146,6 +146,10 @@ def test_compare_airlines_and_trend():
     trend_data = trend_res.json()
     assert trend_data["advice"] in ("buy_now", "wait", "book_by", "no_rush")
     assert len(trend_data["trend"]) == 49
+    assert trend_data["prediction_date"] == date.today().isoformat()
+    assert trend_data["peak_price"] is not None
+    assert all("date" in pt and "is_past" in pt and "change_percent" in pt for pt in trend_data["trend"])
+    assert sum(1 for pt in trend_data["trend"] if pt["is_past"]) == 49 - 15
 
     # Out-of-bounds days_left (>49) -> 422
     bad_trend = client.post(
