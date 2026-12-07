@@ -45,7 +45,7 @@ function escapeText(val) {
   ));
 }
 
-function showToast(msg) {
+function showToast(msg){
   const t = $("toast");
   t.textContent = msg;
   t.style.display = "block";
@@ -139,15 +139,15 @@ function bindActivate(node, handler) {
   });
 }
 
-const PORTAL_SUITES = {
+const PORTAL_SUITES ={
   tourist: {
     tab: "tab-tourist",
     title: "Airfare Intelligence & Tourism Suite",
     desc: "Dynamic dual-stage machine learning fare prediction, live weather forecasts, and route-path sights discovery.",
     icon: "🌴",
     pillText: "Active: Tourist Portal",
-    border: "rgba(56, 189, 248, 0.4)",
-    color: "var(--primary-glow)",
+    border: "#bae6fd",
+    color: "#0369a1",
     tag: "Tourist Mode",
     hideId: "commuter-hub",
   },
@@ -157,8 +157,8 @@ const PORTAL_SUITES = {
     desc: "Fast, streamlined fare predictions, live weather alerts, cheapest airline comparisons, and transit pocket-saver tips.",
     icon: "💼",
     pillText: "Active: Common Passenger",
-    border: "rgba(16, 185, 129, 0.4)",
-    color: "#34d399",
+    border: "#a7f3d0",
+    color: "#047857",
     tag: "Common Passenger Mode",
     hideId: "stay",
   },
@@ -253,16 +253,16 @@ function ensureOption(selectEl, value) {
 function setParcelNotice({ icon = "", title = "", subtitle = "", tone = "default" }) {
   const box = $("parcel-results");
   if (tone === "error") {
-    box.innerHTML = `<div style="text-align:center;padding:30px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4);border-radius:16px;color:#fca5a5;">${title}</div>`;
+    box.innerHTML = `<div style="text-align:center;padding:30px;background:#fff1f2;border:1px solid #fecdd3;border-radius:16px;color:#be123c;">${title}</div>`;
     return;
   }
   if (tone === "loading") {
-    const border = subtitle ? "rgba(245,158,11,0.2)" : "rgba(56,189,248,0.25)";
-    const color = subtitle ? "#fbbf24" : "#7dd3fc";
-    box.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text-muted);background:rgba(14,25,44,0.6);border-radius:16px;border:1px solid ${border};"><p style="font-size:1.15rem;color:${color};font-weight:600;margin-bottom:6px;"><span class="air-courier-mini-jet">✈</span> ${title}</p>${subtitle ? `<small style="color:var(--text-muted);">${subtitle}</small>` : ""}</div>`;
+    const border = subtitle ? "#fde68a" : "#bae6fd";
+    const color = subtitle ? "#b45309" : "#0369a1";
+    box.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text-muted);background:#ffffff;border-radius:16px;border:1px solid ${border};box-shadow:0 4px 16px rgba(15,23,42,0.05);"><p style="font-size:1.15rem;color:${color};font-weight:600;margin-bottom:6px;"><span class="air-courier-mini-jet">✈</span> ${title}</p>${subtitle ? `<small style="color:var(--text-muted);">${subtitle}</small>` : ""}</div>`;
     return;
   }
-  box.innerHTML = `<div style="text-align:center;padding:40px 20px;background:rgba(14,25,44,0.7);border:1px solid rgba(255,255,255,0.1);border-radius:16px;"><div style="font-size:2.5rem;margin-bottom:12px;">${icon}</div><h4 style="color:#fff;margin-bottom:8px;font-size:1.2rem;">${title}</h4><p style="color:var(--text-muted);font-size:0.95rem;max-width:520px;margin:0 auto;line-height:1.5;">${subtitle}</p></div>`;
+  box.innerHTML = `<div style="text-align:center;padding:40px 20px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 4px 16px rgba(15,23,42,0.05);"><div style="font-size:2.5rem;margin-bottom:12px;">${icon}</div><h4 style="color:#0f172a;margin-bottom:8px;font-size:1.2rem;">${title}</h4><p style="color:var(--text-muted);font-size:0.95rem;max-width:520px;margin:0 auto;line-height:1.5;">${subtitle}</p></div>`;
 }
 
 function openCarrierModal(carrier = null) {
@@ -360,9 +360,9 @@ function renderCarrierCards(carriers, summaryTitle, allowManage = false) {
   resultsContainer.innerHTML = "";
 
   const header = el("div", {
-    style: "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; color:#cbd5e1; font-size:0.95rem;"
+    style: "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; color:#334155; font-size:0.95rem; font-weight:600;"
   });
-  header.innerHTML = `<span>${escapeText(summaryTitle)}</span><span style="color:#fbbf24; font-weight:700;">${carriers.length} Active Flyer${carriers.length === 1 ? "" : "s"}</span>`;
+  header.innerHTML = `<span>${escapeText(summaryTitle)}</span><span style="color:#b45309; font-weight:700;">${carriers.length} Active Flyer${carriers.length === 1 ? "" : "s"}</span>`;
   resultsContainer.appendChild(header);
 
   carriers.forEach((c) => {
@@ -374,20 +374,20 @@ function renderCarrierCards(carriers, summaryTitle, allowManage = false) {
       ? `<button type="button" class="carrier-crud-btn carrier-crud-edit">✏️ Edit</button>
          <button type="button" class="carrier-crud-btn carrier-crud-delete">🗑️ Cancel</button>`
       : `<a href="${waLink}" target="_blank" rel="noopener" class="carrier-whatsapp-btn"><span>💬</span> Connect on WhatsApp</a>
-         <a href="tel:${escapeText(c.phone)}" style="padding: 12px 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; color: #fff; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"><span>📞</span> Call</a>`;
+         <a href="tel:${escapeText(c.phone)}" style="padding: 12px 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; color: #0f172a; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"><span>📞</span> Call</a>`;
 
     const idBadge = allowManage
-      ? `<span style="font-size: 0.72rem; background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.45); color: #fbbf24; padding: 2px 8px; border-radius: 6px; font-weight: 600;">#${escapeText(c.id)}</span>`
+      ? `<span style="font-size: 0.72rem; background: #fffbeb; border: 1px solid #fcd34d; color: #b45309; padding: 2px 8px; border-radius: 6px; font-weight: 600;">#${escapeText(c.id)}</span>`
       : "";
 
     card.innerHTML = `
       <div class="carrier-info">
-        <h3><span>👤</span> ${escapeText(c.name)} ${idBadge} <span style="font-size: 0.75rem; background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.5); color: #34d399; padding: 3px 8px; border-radius: 6px; font-weight: normal;">● Verified Flight Traveler</span> <span class="skyrelay-air-tag"><span class="air-courier-mini-jet">✈</span> In-Flight Courier</span></h3>
+        <h3><span>👤</span> ${escapeText(c.name)} ${idBadge} <span style="font-size: 0.75rem; background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; padding: 3px 8px; border-radius: 6px; font-weight: 600;">● Verified Flight Traveler</span> <span class="skyrelay-air-tag"><span class="air-courier-mini-jet">✈</span> In-Flight Courier</span></h3>
         <div class="carrier-meta">
           <span>✈️ <b>${escapeText(c.airline || "Airline")}</b> (${escapeText(c.flight || "Flight")})</span>
           <span>📅 Travel Date: <b>${escapeText(c.travel_date)}</b></span>
           <span>📍 <b>${escapeText(c.source_city)} ➔ ${escapeText(c.destination_city)}</b></span>
-          <span style="color: #fbbf24;">⚖️ Baggage Space: <b>${escapeText(c.max_weight || "1-2 kg")}</b></span>
+          <span style="color: #b45309;">⚖️ Baggage Space: <b>${escapeText(c.max_weight || "1-2 kg")}</b></span>
         </div>
       </div>
       <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">${actionsHtml}</div>
@@ -551,7 +551,7 @@ function renderTicket(body, data) {
       })
     : el("button", {
         type: "button", class: "secondary-btn",
-        style: "border-color: rgba(16, 185, 129, 0.4); color: #34d399;",
+        style: "border-color: #a7f3d0; color: #047857; background: #ecfdf5;",
         text: "💼 View Commuter Pocket-Saver & Transit Tips",
         on: { click: () => { $("commuter-hub").hidden = false; $("commuter-hub").scrollIntoView({ behavior: "smooth", block: "start" }); } },
       });
@@ -580,7 +580,7 @@ function attachTicket3DEffect(ticket) {
     const rx = -(((e.clientY - rect.top - rect.height / 2) / (rect.height / 2)) * 8);
     const ry = ((e.clientX - rect.left - rect.width / 2) / (rect.width / 2)) * 8;
     ticket.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale3d(1.025, 1.025, 1.025)`;
-    sheen.style.background = `radial-gradient(circle at ${e.clientX - rect.left}px ${e.clientY - rect.top}px, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 65%)`;
+    sheen.style.background = `radial-gradient(circle at ${e.clientX - rect.left}px ${e.clientY - rect.top}px, rgba(2, 132, 199, 0.14) 0%, rgba(2, 132, 199, 0) 65%)`;
   });
 
   ticket.addEventListener("mouseleave", () => {
@@ -627,7 +627,7 @@ function removeSavedTrip(id) {
 function undoDecisionBtn(flightId, body, data, ticket, label = "Change Decision", padding = "6px 12px", fontSize = "0.82rem") {
   return el("button", {
     type: "button",
-    style: `background: transparent; border: 1px solid rgba(244, 63, 94, 0.4); color: #f43f5e; padding: ${padding}; border-radius: 8px; font-size: ${fontSize}; cursor: pointer;`,
+    style: `background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; padding: ${padding}; border-radius: 8px; font-size: ${fontSize}; font-weight: 600; cursor: pointer;`,
     text: label,
     on: {
       click: () => {
@@ -684,14 +684,14 @@ function renderCarrierOptIn(card, body, data, flightId, ticket) {
             el("div", { style: "padding: 8px 0;" }, [
               el("div", { style: "display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;" }, [
                 el("div", {}, [
-                  el("span", { style: "color: #34d399; font-weight: 700; font-size: 1.1rem; display: block;", text: "🎉 You are Registered as a Parcel Carrier!" }),
-                  el("p", { style: "color: #cbd5e1; font-size: 0.9rem; margin-top: 4px;", text: `${name} • ${body.source_city} ➔ ${body.destination_city} (${$("travel-date").value})` }),
+                  el("span", { style: "color: #047857; font-weight: 700; font-size: 1.1rem; display: block;", text: "🎉 You are Registered as a Parcel Carrier!" }),
+                  el("p", { style: "color: #334155; font-size: 0.9rem; margin-top: 4px;", text: `${name} • ${body.source_city} ➔ ${body.destination_city} (${$("travel-date").value})` }),
                   el("small", { style: "color: var(--text-muted); display: block; margin-top: 2px;", text: `Available Space: ${maxWeight} • Contact: ${phone}` }),
                 ]),
                 el("div", { style: "display: flex; gap: 8px; flex-wrap: wrap;" }, [
                   el("button", {
                     type: "button",
-                    style: "background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24; padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; cursor: pointer;",
+                    style: "background: #fffbeb; border: 1px solid #fcd34d; color: #b45309; padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;",
                     text: "⚡ View in SkyRelay",
                     on: {
                       click: () => {
@@ -726,7 +726,7 @@ function renderCarrierOptIn(card, body, data, flightId, ticket) {
         card.replaceChildren(
           el("div", { style: "display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 6px 0;" }, [
             el("div", {}, [
-              el("span", { style: "color: #34d399; font-weight: 700; font-size: 1.05rem;", text: "🎉 Saved as Your Planned Flight!" }),
+              el("span", { style: "color: #047857; font-weight: 700; font-size: 1.05rem;", text: "🎉 Saved as Your Planned Flight!" }),
               el("p", { style: "color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;", text: "Saved in your Travel Records. Not registered as a parcel carrier." }),
             ]),
             undoDecisionBtn(flightId, body, data, ticket, "Change"),
@@ -738,12 +738,12 @@ function renderCarrierOptIn(card, body, data, flightId, ticket) {
 
   card.replaceChildren(
     el("div", { style: "padding: 4px 0;" }, [
-      el("div", { style: "display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;" }, [
-        el("span", { style: "color: #34d399; font-weight: 700; font-size: 1.05rem;", text: "✓ Flight Marked as Planned!" }),
-        el("span", { class: "meta-tag", style: "border-color: rgba(56, 189, 248, 0.4); color: var(--primary-glow);", text: "P2P Air Courier" }),
+      el("div", { style: "display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;" }, [
+        el("span", { style: "color: #047857; font-weight: 700; font-size: 1.05rem;", text: "✓ Flight Marked as Planned!" }),
+        el("span", { class: "meta-tag", style: "border-color: #bae6fd; background: #f0f9ff; color: #0369a1;", text: "P2P Air Courier" }),
       ]),
-      el("div", { style: "background: rgba(8, 20, 36, 0.7); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;" }, [
-        el("strong", { style: "color: #fff; font-size: 1.05rem; display: block; margin-bottom: 4px;", text: "📦 Want to carry a small parcel & earn/help on this route?" }),
+      el("div", { style: "background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;" }, [
+        el("strong", { style: "color: #0f172a; font-size: 1.05rem; display: block; margin-bottom: 4px;", text: "📦 Want to carry a small parcel & earn/help on this route?" }),
         el("p", { style: "color: var(--text-muted); font-size: 0.88rem; line-height: 1.45;", text: `If you have spare baggage space, people wanting to send urgent documents or parcels to ${body.destination_city} can connect with you.` }),
       ]),
       el("div", { class: "grid2" }, [
@@ -759,7 +759,7 @@ function renderCarrierOptIn(card, body, data, flightId, ticket) {
 function createDecisionCard(body, data, ticket) {
   const card = el("div", {
     class: "decision-card",
-    style: "margin-top: 20px; background: linear-gradient(135deg, rgba(16, 34, 60, 0.9) 0%, rgba(10, 22, 42, 0.95) 100%); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 16px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4);"
+    style: "margin-top: 20px; background: #ffffff; border: 1px solid #bae6fd; border-left: 5px solid #0284c7; border-radius: 16px; padding: 20px; box-shadow: var(--shadow-3d);"
   });
 
   const flightId = `${body.source_city}_${body.destination_city}_${body.airline}_${$("travel-date").value}`;
@@ -769,7 +769,7 @@ function createDecisionCard(body, data, ticket) {
     card.replaceChildren(
       el("div", { style: "display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;" }, [
         el("div", {}, [
-          el("span", { style: "color: #34d399; font-weight: 700; font-size: 1.05rem;", text: "✓ You marked this flight as Planned! 🎉" }),
+          el("span", { style: "color: #047857; font-weight: 700; font-size: 1.05rem;", text: "✓ You marked this flight as Planned! 🎉" }),
           el("p", { style: "color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;", text: "Saved in your device storage and ready for your future trips box." }),
         ]),
         undoDecisionBtn(flightId, body, data, ticket, "Change Decision", "8px 14px", "0.84rem"),
@@ -794,13 +794,13 @@ function createDecisionCard(body, data, ticket) {
 
   card.replaceChildren(
     el("div", { style: "margin-bottom: 14px;" }, [
-      el("strong", { style: "color: #fff; font-size: 1.15rem; display: block;", text: "🎯 Are you planning to take this flight?" }),
+      el("strong", { style: "color: #0f172a; font-size: 1.15rem; display: block;", text: "🎯 Are you planning to take this flight?" }),
       el("p", { style: "color: var(--text-muted); font-size: 0.88rem; margin-top: 3px;", text: "Choose an option below to plan your trip or earn by carrying parcels." }),
     ]),
     el("div", { style: "display: grid; grid-template-columns: 1fr 1fr; gap: 14px;" }, [
       el("button", {
         type: "button",
-        style: "padding: 13px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #10b981 0%, #059669 100%); color: #fff; font-weight: 700; cursor: pointer; box-shadow: 0 4px 0 #047857; transition: all 0.15s ease;",
+        style: "padding: 13px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #059669 0%, #047857 100%); color: #fff; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 #065f46; transition: all 0.15s ease;",
         text: "✅ Yes, I'll take this",
         on: {
           click: () => {
@@ -812,7 +812,7 @@ function createDecisionCard(body, data, ticket) {
       }),
       el("button", {
         type: "button",
-        style: "padding: 13px; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; background: rgba(255,255,255,0.06); color: var(--text-muted); font-weight: 600; cursor: pointer; transition: all 0.15s ease;",
+        style: "padding: 13px; border: 1px solid #cbd5e1; border-radius: 12px; background: #f8fafc; color: #475569; font-weight: 600; cursor: pointer; transition: all 0.15s ease;",
         text: "❌ No, Just checking",
         on: {
           click: () => {
@@ -844,7 +844,7 @@ async function loadWeather(city, travelDate) {
     const tempDisplay = (data.temp_max !== "N/A") ? `${data.temp_max}°C / ${data.temp_min}°C` : "Pleasant";
     box.replaceChildren(
       el("div", { class: "weather-top" }, [
-        el("h2", { style: "font-size: 1.35rem; color: #fff;", text: `Destination Weather Intelligence (${data.city})` }),
+        el("h2", { style: "font-size: 1.35rem; color: #0f172a;", text: `Destination Weather Intelligence (${data.city})` }),
         el("span", { class: "meta-tag", text: data.forecast_type }),
       ]),
       el("div", { class: "weather-temp-row" }, [
@@ -924,7 +924,7 @@ async function compareAirlines(body, btn) {
 }
 
 function listBlock(title, items, emptyText) {
-  const block = el("div", {}, [el("h3", { style: "color: #fff; margin-bottom: 12px; font-size: 1.1rem;", text: title })]);
+  const block = el("div", {}, [el("h3", { style: "color: #0f172a; margin-bottom: 12px; font-size: 1.1rem;", text: title })]);
   if (!items.length) block.appendChild(el("p", { class: "ticket-note", text: emptyText }));
   items.forEach((p) => {
     block.appendChild(el("div", { class: "place-card" }, [
@@ -939,7 +939,7 @@ function listBlock(title, items, emptyText) {
 }
 
 function routeBlock(route) {
-  const box = el("div", { style: "margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.08);" }, [
+  const box = el("div", { style: "margin-top: 24px; padding-top: 18px; border-top: 1px solid #e2e8f0;" }, [
     el("h3", { style: "color: var(--cyan); margin-bottom: 10px; font-size: 1.15rem;", text: "🔭 Sights Visible Along Your Air Corridor" }),
   ]);
   if (!route.cities.length && !route.rivers.length) {
@@ -948,12 +948,12 @@ function routeBlock(route) {
   }
   route.cities.forEach((c) => {
     box.appendChild(el("div", { class: "place-card" }, [
-      el("span", { style: "color: #fff; font-weight: 600;", text: "🏙️ " + c.name }),
+      el("span", { style: "color: #0f172a; font-weight: 600;", text: "🏙️ " + c.name }),
       el("small", { text: ` (~${c.km_from_start} km after takeoff)` }),
     ]));
   });
   if (route.rivers.length) {
-    box.appendChild(el("p", { class: "ticket-note", style: "color: var(--primary-glow); margin: 10px 0;", text: "🌊 Rivers crossed along flight line: " + route.rivers.join(", ") }));
+    box.appendChild(el("p", { class: "ticket-note", style: "color: #0369a1; font-weight: 600; margin: 10px 0;", text: "🌊 Rivers crossed along flight line: " + route.rivers.join(", ") }));
   }
   box.appendChild(el("p", { class: "ticket-note", text: "Visual sightlines subject to cruising altitude, cloud coverage, and seating orientation." }));
   return box;
@@ -1054,7 +1054,7 @@ function buildTrendStats(data, currentDays) {
       `📍 Predicting Today (${data.prediction_date ? shortDate(data.prediction_date) : "Today"})`,
       rupee(data.current_price),
       `${currentDays} day${currentDays === 1 ? "" : "s"} before flight`,
-      "var(--primary-glow)"
+      "#0369a1"
     ),
   ];
 
@@ -1062,26 +1062,26 @@ function buildTrendStats(data, currentDays) {
     const rStr = data.rise_date ? shortDate(data.rise_date) : `in ${data.rise_in_days}d`;
     cards.push(statCard(
       "surge-card", `📈 Price Jumps On (${rStr})`, rupee(data.rise_price),
-      `+${data.rise_percent}% rise • in ${data.rise_in_days} day${data.rise_in_days === 1 ? "" : "s"}`, "#fb7185"
+      `+${data.rise_percent}% rise • in ${data.rise_in_days} day${data.rise_in_days === 1 ? "" : "s"}`, "#be123c"
     ));
   } else if (data.best_days_left && data.best_price) {
     const bStr = data.best_date ? shortDate(data.best_date) : `${data.best_days_left}d left`;
     const savePct = Math.round((data.current_price - data.best_price) / data.current_price * 100);
-    cards.push(statCard("best-card", `✨ Best Day to Book (${bStr})`, rupee(data.best_price), `${savePct}% cheaper than today`, "var(--emerald)"));
+    cards.push(statCard("best-card", `✨ Best Day to Book (${bStr})`, rupee(data.best_price), `${savePct}% cheaper than today`, "#047857"));
   } else {
-    cards.push(statCard("best-card", "🛡️ Upcoming Outlook", "Steady Fares", "No 10%+ spike expected", "var(--emerald)"));
+    cards.push(statCard("best-card", "🛡️ Upcoming Outlook", "Steady Fares", "No 10%+ spike expected", "#047857"));
   }
 
   if (data.book_by) {
-    cards.push(statCard("", "⏰ Safe Book-By Date", shortDate(data.book_by), "Last safe day before hike", "var(--gold)"));
+    cards.push(statCard("", "⏰ Safe Book-By Date", shortDate(data.book_by), "Last safe day before hike", "#b45309"));
   } else if (data.best_days_left && data.best_date) {
     const waitDays = Math.max(currentDays - data.best_days_left, 0);
-    cards.push(statCard("", "⏳ Suggested Wait", `${waitDays} day${waitDays === 1 ? "" : "s"}`, `Target date: ${shortDate(data.best_date)}`, "var(--emerald)"));
+    cards.push(statCard("", "⏳ Suggested Wait", `${waitDays} day${waitDays === 1 ? "" : "s"}`, `Target date: ${shortDate(data.best_date)}`, "#047857"));
   } else {
     const fact7 = (data.facts || []).find((f) => f.label === "In 7 days");
     if (fact7) {
       const deltaText = fact7.change > 0 ? `+${fact7.change}% vs today` : (fact7.change < 0 ? `${fact7.change}% vs today` : "Same as today");
-      cards.push(statCard("", "📅 In 7 Days", rupee(fact7.price), deltaText, fact7.change > 0 ? "#fb7185" : "var(--emerald)"));
+      cards.push(statCard("", "📅 In 7 Days", rupee(fact7.price), deltaText, fact7.change > 0 ? "#be123c" : "#047857"));
     } else {
       cards.push(statCard("", "✈ Travel Date", shortDate(data.travel_date), "Scheduled departure", "var(--text-muted)"));
     }
@@ -1092,7 +1092,7 @@ function buildTrendStats(data, currentDays) {
     cards.push(statCard(
       "", `🔥 Peak Fare (${shortDate(data.peak_date)})`, rupee(data.peak_price),
       `${peakPct >= 0 ? "+" + peakPct : peakPct}% vs today (${data.peak_days_left}d left)`,
-      peakPct >= 10 ? "#fb7185" : "var(--text-muted)"
+      peakPct >= 10 ? "#be123c" : "var(--text-muted)"
     ));
   }
 
@@ -1156,10 +1156,10 @@ function buildTrendChartCard(data, currentDays, run) {
 function signalsBlock(signals) {
   const labels = { wait: "Favors Waiting", buy: "Favors Buying Now", none: "Neutral" };
   return el("div", { class: "signals-container" }, [
-    el("h3", { style: "font-size: 1.15rem; color: #fff; margin-bottom: 8px;", text: "Signal Corroboration" }),
+    el("h3", { style: "font-size: 1.15rem; color: #0f172a; margin-bottom: 8px;", text: "Signal Corroboration" }),
     ...signals.map((s) => el("div", { class: "signal-item" }, [
       el("div", { class: "signal-head" }, [
-        el("strong", { style: "color: #fff;", text: s.name }),
+        el("strong", { style: "color: #0f172a;", text: s.name }),
         el("span", { class: "signal-tag " + s.leans, text: labels[s.leans] }),
       ]),
       el("p", { style: "font-size: 0.88rem; color: var(--text-muted);", text: s.text }),
@@ -1218,38 +1218,38 @@ function renderInteractiveChart(wrap, data, currentDays, mode, run) {
     ? (() => {
         const surge = Math.min(Math.max((x(data.rise_days_left) - upStartX) / upSpanX, 0.02), 0.98);
         return [
-          ["0%", "#38bdf8"],
-          [Math.max(surge - 0.04, 0).toFixed(3), "#06b6d4"],
-          [surge.toFixed(3), "#f59e0b"],
-          ["100%", "#f43f5e"],
+          ["0%", "#0284c7"],
+          [Math.max(surge - 0.04, 0).toFixed(3), "#0891b2"],
+          [surge.toFixed(3), "#d97706"],
+          ["100%", "#e11d48"],
         ];
       })()
-    : [["0%", "#38bdf8"], ["100%", data.advice === "wait" ? "#10b981" : "#06b6d4"]];
+    : [["0%", "#0284c7"], ["100%", data.advice === "wait" ? "#059669" : "#0891b2"]];
 
   const defs = svgEl("defs");
   const lineGrad = svgEl("linearGradient", { id: lineGradId, gradientUnits: "userSpaceOnUse", x1: upStartX, y1: 0, x2: upEndX, y2: 0 });
   stops.forEach(([offset, color]) => lineGrad.appendChild(svgEl("stop", { offset, "stop-color": color })));
   const areaGrad = svgEl("linearGradient", { id: areaGradId, x1: "0", y1: "0", x2: "0", y2: "1" });
-  areaGrad.appendChild(svgEl("stop", { offset: "0%", "stop-color": data.rise_days_left ? "#38bdf8" : "#06b6d4", "stop-opacity": "0.24" }));
-  areaGrad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#06b6d4", "stop-opacity": "0.01" }));
+  areaGrad.appendChild(svgEl("stop", { offset: "0%", "stop-color": data.rise_days_left ? "#0284c7" : "#0891b2", "stop-opacity": "0.14" }));
+  areaGrad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#0891b2", "stop-opacity": "0.01" }));
   defs.append(lineGrad, areaGrad);
   svg.appendChild(defs);
 
   // Shaded zones (passed window & surge danger zone)
   if (mode === "full" && maxD > currentDays) {
     const todayX = x(currentDays);
-    svg.appendChild(svgEl("rect", { x: L, y: T, width: Math.max(todayX - L, 0), height: H - T - B, fill: "rgba(148, 163, 184, 0.05)", rx: 4 }));
+    svg.appendChild(svgEl("rect", { x: L, y: T, width: Math.max(todayX - L, 0), height: H - T - B, fill: "rgba(100, 116, 139, 0.07)", rx: 4 }));
     if (todayX - L > 95) {
-      svg.appendChild(svgLabel("PASSED WINDOW", { x: L + 10, y: T + 16, fill: "rgba(148, 163, 184, 0.55)", style: "font-size: 9.5px; letter-spacing: 0.7px; font-weight: 700;" }));
+      svg.appendChild(svgLabel("PASSED WINDOW", { x: L + 10, y: T + 16, fill: "rgba(71, 85, 105, 0.78)", style: "font-size: 9.5px; letter-spacing: 0.7px; font-weight: 700;" }));
     }
   }
   if (inRange(data.rise_days_left)) {
     const rx = x(data.rise_days_left);
     const rw = Math.max((W - R) - rx, 0);
     if (rw > 4) {
-      svg.appendChild(svgEl("rect", { x: rx, y: T, width: rw, height: H - T - B, fill: "rgba(244, 63, 94, 0.085)", rx: 4 }));
+      svg.appendChild(svgEl("rect", { x: rx, y: T, width: rw, height: H - T - B, fill: "rgba(225, 29, 72, 0.065)", rx: 4 }));
       if (rw > 85) {
-        svg.appendChild(svgLabel("HIGHER FARE ZONE", { x: W - R - 8, y: T + 16, "text-anchor": "end", fill: "rgba(251, 113, 133, 0.78)", style: "font-size: 9.5px; letter-spacing: 0.7px; font-weight: 700;" }));
+        svg.appendChild(svgLabel("HIGHER FARE ZONE", { x: W - R - 8, y: T + 16, "text-anchor": "end", fill: "rgba(190, 18, 60, 0.85)", style: "font-size: 9.5px; letter-spacing: 0.7px; font-weight: 700;" }));
       }
     }
   }
@@ -1291,18 +1291,18 @@ function renderInteractiveChart(wrap, data, currentDays, mode, run) {
   }
 
   const nowPoint = visible.find((p) => p.days_left === currentDays);
-  if (nowPoint) drawCallout(x(currentDays), "guide-today", "Today • " + rupee(nowPoint.price), "rgba(56, 189, 248, 0.7)", "rgba(12, 34, 64, 0.95)", "#7dd3fc");
+  if (nowPoint) drawCallout(x(currentDays), "guide-today", "Today • " + rupee(nowPoint.price), "#7dd3fc", "#f0f9ff", "#0369a1");
   if (data.book_by) {
     const bb = visible.find((p) => p.date === data.book_by);
     if (bb && bb.days_left !== currentDays && bb.days_left !== data.rise_days_left) {
-      drawCallout(x(bb.days_left), "guide-bookby", "Book by " + shortDate(data.book_by), "rgba(245, 158, 11, 0.7)", "rgba(46, 30, 10, 0.92)", "#fcd34d");
+      drawCallout(x(bb.days_left), "guide-bookby", "Book by " + shortDate(data.book_by), "#fcd34d", "#fffbeb", "#b45309");
     }
   }
   if (inRange(data.rise_days_left) && data.rise_price) {
-    drawCallout(x(data.rise_days_left), "guide-rise", `Rises +${data.rise_percent}% • ${data.rise_date ? shortDate(data.rise_date) : data.rise_days_left + "d"}`, "rgba(244, 63, 94, 0.75)", "rgba(56, 14, 28, 0.95)", "#fda4af");
+    drawCallout(x(data.rise_days_left), "guide-rise", `Rises +${data.rise_percent}% • ${data.rise_date ? shortDate(data.rise_date) : data.rise_days_left + "d"}`, "#fda4af", "#fff1f2", "#be123c");
   }
   if (inRange(data.best_days_left) && data.best_price) {
-    drawCallout(x(data.best_days_left), "guide-best", `Best • ${data.best_date ? shortDate(data.best_date) : data.best_days_left + "d"} (${rupee(data.best_price)})`, "rgba(16, 185, 129, 0.75)", "rgba(8, 42, 34, 0.95)", "#6ee7b7");
+    drawCallout(x(data.best_days_left), "guide-best", `Best • ${data.best_date ? shortDate(data.best_date) : data.best_days_left + "d"} (${rupee(data.best_price)})`, "#6ee7b7", "#ecfdf5", "#047857");
   }
 
   // Milestone circles on top of lines
@@ -1338,7 +1338,7 @@ function renderInteractiveChart(wrap, data, currentDays, mode, run) {
     const anchor = px <= L + 18 ? "start" : (px >= W - R - 18 ? "end" : "middle");
     svg.appendChild(svgLabel(d === currentDays ? `Today (${shortDate(pt.date)})` : shortDate(pt.date), {
       x: px, y: H - 22, "text-anchor": anchor,
-      fill: d === currentDays ? "#7dd3fc" : "#cbd5e1",
+      fill: d === currentDays ? "#0369a1" : "#475569",
       style: `font-size: 11px; font-weight: ${d === currentDays ? "700" : "600"};`,
     }));
     svg.appendChild(svgLabel(d + "d left", { x: px, y: H - 8, "text-anchor": anchor, class: "axis-sub" }));
@@ -1377,7 +1377,7 @@ function renderInteractiveChart(wrap, data, currentDays, mode, run) {
     const diffPct = data.current_price > 0 ? Math.round((diff / data.current_price) * 100) : 0;
     const isToday = nearest.days_left === currentDays;
     const deltaStr = isToday ? "Today's baseline fare" : `${diff >= 0 ? "+" : "-"}${rupee(Math.abs(diff))} (${diffPct >= 0 ? "+" : ""}${diffPct}% vs today)`;
-    const deltaCol = isToday ? "#7dd3fc" : (diff > 0 ? "#fb7185" : (diff < 0 ? "#34d399" : "#94a3b8"));
+    const deltaCol = isToday ? "#0369a1" : (diff > 0 ? "#be123c" : (diff < 0 ? "#047857" : "#64748b"));
 
     tooltip.replaceChildren(
       el("div", { class: "tt-date", text: fullDate(nearest.date) }),
