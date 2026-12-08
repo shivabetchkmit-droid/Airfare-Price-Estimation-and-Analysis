@@ -45,7 +45,7 @@ function escapeText(val) {
   ));
 }
 
-function showToast(msg){
+function showToast(msg) {
   const t = $("toast");
   t.textContent = msg;
   t.style.display = "block";
@@ -139,7 +139,7 @@ function bindActivate(node, handler) {
   });
 }
 
-const PORTAL_SUITES ={
+const PORTAL_SUITES = {
   tourist: {
     tab: "tab-tourist",
     title: "Airfare Intelligence & Tourism Suite",
@@ -546,15 +546,15 @@ function renderTicket(body, data) {
 
   const modeBtn = currentMode === "tourist"
     ? el("button", {
-        type: "button", class: "secondary-btn", text: "🏨 Explore Stays & Sights in " + body.destination_city,
-        on: { click: () => loadStay(body.source_city, body.destination_city, modeBtn) },
-      })
+      type: "button", class: "secondary-btn", text: "🏨 Explore Stays & Sights in " + body.destination_city,
+      on: { click: () => loadStay(body.source_city, body.destination_city, modeBtn) },
+    })
     : el("button", {
-        type: "button", class: "secondary-btn",
-        style: "border-color: #a7f3d0; color: #047857; background: #ecfdf5;",
-        text: "💼 View Commuter Pocket-Saver & Transit Tips",
-        on: { click: () => { $("commuter-hub").hidden = false; $("commuter-hub").scrollIntoView({ behavior: "smooth", block: "start" }); } },
-      });
+      type: "button", class: "secondary-btn",
+      style: "border-color: #a7f3d0; color: #047857; background: #ecfdf5;",
+      text: "💼 View Commuter Pocket-Saver & Transit Tips",
+      on: { click: () => { $("commuter-hub").hidden = false; $("commuter-hub").scrollIntoView({ behavior: "smooth", block: "start" }); } },
+    });
 
   const bottom = el("div", { class: "ticket-bottom" }, [
     el("div", { class: "price-row" }, [
@@ -1014,10 +1014,10 @@ async function loadTrend(body) {
     if (run !== trendRun) return;
 
     const verdicts = {
-      wait:    { title: "Wait to Book", badge: "Medium", tag: "Lower Fare Expected Later" },
-      buy_now: { title: "Buy Now",      badge: "High",   tag: "Fares Projected to Surge Soon" },
+      wait: { title: "Wait to Book", badge: "Medium", tag: "Lower Fare Expected Later" },
+      buy_now: { title: "Buy Now", badge: "High", tag: "Fares Projected to Surge Soon" },
       book_by: { title: "Book by " + shortDate(data.book_by), badge: "High", tag: "Fares Steady Until Target Date" },
-      no_rush: { title: "No Rush",      badge: "High",   tag: "Fares Projected Steady" },
+      no_rush: { title: "No Rush", badge: "High", tag: "Fares Projected Steady" },
     };
     const v = verdicts[data.advice] || verdicts.buy_now;
 
@@ -1216,14 +1216,14 @@ function renderInteractiveChart(wrap, data, currentDays, mode, run) {
 
   const stops = inRange(data.rise_days_left)
     ? (() => {
-        const surge = Math.min(Math.max((x(data.rise_days_left) - upStartX) / upSpanX, 0.02), 0.98);
-        return [
-          ["0%", "#0284c7"],
-          [Math.max(surge - 0.04, 0).toFixed(3), "#0891b2"],
-          [surge.toFixed(3), "#d97706"],
-          ["100%", "#e11d48"],
-        ];
-      })()
+      const surge = Math.min(Math.max((x(data.rise_days_left) - upStartX) / upSpanX, 0.02), 0.98);
+      return [
+        ["0%", "#0284c7"],
+        [Math.max(surge - 0.04, 0).toFixed(3), "#0891b2"],
+        [surge.toFixed(3), "#d97706"],
+        ["100%", "#e11d48"],
+      ];
+    })()
     : [["0%", "#0284c7"], ["100%", data.advice === "wait" ? "#059669" : "#0891b2"]];
 
   const defs = svgEl("defs");

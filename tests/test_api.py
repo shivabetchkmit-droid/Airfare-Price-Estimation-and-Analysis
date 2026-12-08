@@ -224,6 +224,26 @@ def test_tourism_and_route_sights_fallback(monkeypatch):
     assert len(sights_data["rivers"]) >= 1
 
 
+def test_weather_outage_fallback(monkeypatch):
+    import weather_support
+
+    weather_support._WEATHER_CACHE.clear()
+
+    def fail_weather(*_args, **_kwargs):
+        raise RuntimeError("Simulated Open-Meteo 429/outage")
+
+    monkeypatch.setattr(weather_support, "_fetch_json", fail_weather)
+
+    target_date = (date.today() + timedelta(days=5)).isoformat()
+    res = client.get(f"/weather?city=Mumbai&travel_date={target_date}")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "success"
+    assert data["city"] == "Mumbai"
+    assert data["temp_max"] != "N/A"
+    assert data["forecast_type"] == "Seasonal Climate Estimate"
+
+
 def test_skyrelay_crud_and_integrity_lifecycle():
     test_phone = "9000011111"
     other_phone = "9000022222"
@@ -342,3 +362,6 @@ def test_skyrelay_crud_and_integrity_lifecycle():
         conn.commit()
         cur.close()
         conn.close()
+
+
+#python -m pytest -v

@@ -5,8 +5,8 @@ import os
 import sys
 from typing import Literal, Optional
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT_DIR = os.path.dirname(BASE_DIR)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))  #c:\Users\HP\OneDrive\Desktop\AIRFARE_PROJECT\backend
+ROOT_DIR = os.path.dirname(BASE_DIR)                   #c:\Users\HP\OneDrive\Desktop\AIRFARE_PROJECT
 SERVICES_DIR = os.path.join(BASE_DIR, "services")
 for _path in (SERVICES_DIR, BASE_DIR, ROOT_DIR):
     if _path not in sys.path:
@@ -54,8 +54,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
+    allow_origins=["*"],                       #anni websites/ports nundi vache requests ni allow cheyyi ani ardham
+    allow_methods=["*"],                       # methods like get,post,put,delete...ila anni HTTP request types allow chestundi.
     allow_headers=["*"],
 )
 
@@ -120,7 +120,8 @@ class TrendInput(CompareInput):
     days_left: int = Field(ge=1, le=49)
 
 
-def _validate_route(source: str, destination: str) -> dict:
+
+def _validate_route(source: str, destination: str) -> dict:                     # _ ante private/internal helper function
     route = check_route(source, destination)
     if not route["supported"]:
         raise HTTPException(status_code=400, detail=route["message"])
@@ -173,7 +174,7 @@ def home():
     return {"message": "Welcome to Airfare Price Prediction API"}
 
 
-@app.get("/app.js")
+@app.get("/app.js")                                                                  # @ --> Decorator
 def frontend_js():
     js_file = get_path("frontend/app.js", "app.js")
     if os.path.exists(js_file):
